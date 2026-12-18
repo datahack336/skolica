@@ -35,10 +35,10 @@
           "emoji": "🏺",
           "lekcije": [
             {
-              "id": "01-praistorija",
-              "naziv": "Праисторија (пример)",
-              "fajl": "data/dunja/istorija/01-praistorija.json",
-              "brojPitanja": 12
+              "id": "01-najstariji-period-grcke-istorije",
+              "naziv": "Најстарији период грчке историје",
+              "fajl": "data/dunja/istorija/01-najstariji-period-grcke-istorije.json",
+              "brojPitanja": 20
             }
           ]
         }

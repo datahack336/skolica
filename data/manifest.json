@@ -1,4 +1,10 @@
 {
   "opis": "Evidencija obrađenih lekcija iz Google Drive-a. Ključ = Drive ID foldera lekcije.",
-  "lekcije": {}
+  "lekcije": {
+    "1PcmUwHEvNvbGL9xa5WMrXQ8h0EmkLyxj": {
+      "drive": "Školica/Dunja - 5. razred/Istorija/01_najstariji period grcke istorije",
+      "modifiedTime": "2026-12-18T09:42:06.002Z",
+      "fajl": "data/dunja/istorija/01-najstariji-period-grcke-istorije.json"
+    }
+  }
 }
