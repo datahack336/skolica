@@ -1,12 +1,10 @@
 // Prvo mreža, pa keš: kad ima interneta dete uvek dobija najnovija pitanja,
 // a kad nema, radi ono što je ranije skinuto.
-const KES = 'skolica-v4';
+const KES = 'skolica-v5';
 const OSNOVA = [
   './', 'index.html', 'style.css', 'logika.js', 'app.js',
   'manifest.webmanifest', 'ikonice/ikonica-180.png', 'ikonice/ikonica-512.png', 'data/index.json',
-  'fonts/andika-400-cyrillic.woff2', 'fonts/andika-700-cyrillic.woff2', 'fonts/andika-400i-cyrillic.woff2',
-  'fonts/andika-400-latin.woff2', 'fonts/andika-700-latin.woff2', 'fonts/andika-400i-latin.woff2',
-  'fonts/andika-400-latin-ext.woff2', 'fonts/andika-700-latin-ext.woff2', 'fonts/andika-400i-latin-ext.woff2',
+  'fonts/onest-cyrillic.woff2', 'fonts/onest-latin.woff2', 'fonts/onest-latin-ext.woff2',
 ];
 
 self.addEventListener('install', (e) => {
