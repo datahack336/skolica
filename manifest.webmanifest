@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f6fb",
-  "theme_color": "#f7f5ff",
+  "background_color": "#f7fafd",
+  "theme_color": "#f7fafd",
   "icons": [
     { "src": "ikonice/ikonica-180.png", "sizes": "180x180", "type": "image/png" },
     { "src": "ikonice/ikonica-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

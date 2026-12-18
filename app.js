@@ -59,7 +59,7 @@ function postaviTemu(hex) {
   s.setProperty('--boja', n.osnovna);
   s.setProperty('--boja-tamna', n.tamna);
   s.setProperty('--boja-svetla', n.svetla);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', '#f7f5ff');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', '#f7fafd');
 }
 
 // ---------- pomoćne ----------
@@ -113,7 +113,9 @@ function padez(n, jedan, dva, pet) {
   return n + ' ' + pet;
 }
 
-function zvezdiceZa(pct) { return pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0; }
+// školska ocena za procenat; ispod 45% nema ocene (bez jedinice — ovo je vežba)
+function ocenaZa(pct) { return pct >= 90 ? 5 : pct >= 75 ? 4 : pct >= 60 ? 3 : pct >= 45 ? 2 : null; }
+const NAZIV_OCENE = { 5: 'Одличан', 4: 'Врло добар', 3: 'Добар', 2: 'Довољан' };
 
 // ---------- čuvanje napretka (po profilu, u localStorage) ----------
 
@@ -240,7 +242,7 @@ async function ucitajLekciju(lekcija) {
 function ekranProfili() {
   stanje.profil = null;
   document.body.classList.remove('mali');
-  postaviTemu('#6c5ce7');
+  postaviTemu('#4a57a8');
   prikazi('',
     el('div', { class: 'logo' },
       el('img', { src: 'ikonice/ikonica-512.png', alt: '' }),
@@ -251,13 +253,16 @@ function ekranProfili() {
         const n = napredak(p.id);
         const ukupno = p.predmeti.reduce((s, pr) => s + savladano(n, pr), 0);
         return el('button', {
-          class: 'profil', style: stilTeme(p.boja || '#6c5ce7', 'p'),
+          class: 'sveska profil', style: stilTeme(p.boja || '#6c5ce7', 'p'),
           onclick: () => { stanje.profil = p; idi(ekranPredmeti); },
         },
-        el('span', { class: 'avatar' }, p.emoji || '🙂'),
-        el('span', { class: 'ime' }, p.ime),
-        el('span', { class: 'razred' }, p.razred + '. разред'),
-        el('span', { class: 'statistika' }, ukupno ? '⭐ ' + padez(ukupno, 'лекција савладана', 'лекције савладане', 'лекција савладано') : '✨ Хајде да почнемо!'));
+        el('span', { class: 'nalepnica' }, p.emoji || '🙂'),
+        el('span', {},
+          el('span', { class: 'etiketa', style: 'display:block' },
+            el('span', { class: 'polje' }, el('span', {}, 'Име'), el('b', {}, p.ime)),
+            el('span', { class: 'polje' }, el('span', {}, 'Разред'), el('b', {}, p.razred + '.'))),
+          el('span', { class: 'statistika', style: 'display:block;margin-top:12px' },
+            ukupno ? '⭐ ' + padez(ukupno, 'лекција', 'лекције', 'лекција') + ' за петицу' : 'Нова свеска, хајде да почнемо!')));
       })),
   );
 }
@@ -306,14 +311,15 @@ function ekranPredmeti() {
         const gotovo = savladano(n, pr);
         const ukupno = pr.lekcije.length;
         return el('button', {
-          class: 'predmet', style: stilTeme(t.boja, 't'),
+          class: 'sveska predmet', style: stilTeme(t.boja, 't'),
           onclick: () => { stanje.predmet = pr; stanje.izabrane = new Set(); idi(ekranLekcije); },
         },
-        el('span', { class: 'ikona' }, t.emoji),
-        el('span', { class: 'ime' }, pr.naziv),
-        el('span', {},
-          el('span', { class: 'red' }, el('span', {}, padez(ukupno, 'лекција', 'лекције', 'лекција')), el('span', {}, `${gotovo}/${ukupno} ⭐`)),
-          el('span', { class: 'traka-napretka', style: 'display:block' }, el('div', { style: `width:${ukupno ? (gotovo / ukupno) * 100 : 0}%` }))));
+        el('span', { class: 'nalepnica' }, t.emoji),
+        el('span', { class: 'etiketa', style: 'display:block' },
+          el('span', { class: 'polje' }, el('span', {}, 'Предмет'), el('b', {}, pr.naziv)),
+          el('span', { class: 'napredak-sveske', style: 'display:block' },
+            `${padez(ukupno, 'лекција', 'лекције', 'лекција')}, за петицу ${gotovo}`,
+            el('span', { class: 'crta', style: 'display:block' }, el('div', { style: `width:${ukupno ? (gotovo / ukupno) * 100 : 0}%` })))));
       })),
   );
 }
@@ -357,17 +363,18 @@ function ekranLekcije() {
     const rez = n.lekcije[pr.id + '/' + l.id];
     let oznaka;
     if (rez) {
-      const z = zvezdiceZa(rez.najbolje);
-      oznaka = el('span', { class: 'zvezdice', title: rez.najbolje + '%' },
-        [0, 1, 2].map((i) => el('span', { class: i < z ? '' : 'prazna' }, '⭐')));
+      const o = ocenaZa(rez.najbolje);
+      oznaka = o
+        ? el('span', { class: 'ocena-mala', title: 'најбоље: ' + rez.najbolje + '%', 'aria-label': 'оцена ' + o }, String(o))
+        : el('span', { class: 'vezbaj' }, 'још вежбе');
     } else {
-      oznaka = el('span', { class: 'novo' }, 'НОВО');
+      oznaka = el('span', { class: 'novo' }, 'ново');
     }
     const cb = el('input', {
       type: 'checkbox',
       onchange: (e) => { e.target.checked ? izab.add(l.id) : izab.delete(l.id); osvezi(); },
     });
-    const red = el('label', { class: 'lekcija' }, cb, el('span', { class: 'kvacica' }), el('span', { class: 'naziv' }, l.naziv), oznaka);
+    const red = el('label', { class: 'lekcija' }, cb, el('span', { class: 'kvacica' }), el('span', { class: 'naziv' }, el('span', {}, l.naziv)), oznaka);
     redovi.push({ red, l, cb });
   });
 
@@ -392,7 +399,7 @@ function ekranLekcije() {
       pr.lekcije.length > 1 && sveCip,
       brojPogresnih > 0 && el('button', { class: 'cip greske', onclick: () => pokreni({ samoPogresna: true }) },
         `🔁 Понови грешке (${brojPogresnih})`)),
-    el('div', { class: 'lekcije', style: stilTeme(t.boja, 't') }, redovi.map((r) => r.red)),
+    el('div', { class: 'list' }, el('div', { class: 'lekcije' }, redovi.map((r) => r.red))),
     el('div', { class: 'akcije' }, el('div', { class: 'oznaka' }, 'Колико питања?'), segment,
       el('div', { class: 'dva-dugmeta' }, kartice, start)),
   );
@@ -514,7 +521,7 @@ function ekranKartice() {
       el('span', { class: 'lekcija-ime' }, '📄 ' + q.lekcijaNaziv)),
     el('div', { class: 'nalicje' },
       el('span', { class: 'tip-pitanja' }, 'Одговор'),
-      el('p', { class: 'kartica-odgovor' }, odgovorNaKartici(q)),
+      el('p', { class: 'kartica-odgovor' }, el('span', {}, odgovorNaKartici(q))),
       q.objasnjenje && el('p', { class: 'kartica-objasnjenje' }, q.objasnjenje))));
   dugmad.hidden = true;
 
@@ -527,8 +534,6 @@ function ekranKartice() {
   }, '🔊');
 
   prikazi(pr.naziv,
-    el('div', { class: 'kviz-vrh' },
-      el('div', { class: 'napredak' }, el('div', { style: `width:${(s.znam / ukupno) * 100}%` }))),
     kartica,
     el('div', { class: 'ispod-kartice' }, savet, zvuk || ''),
     dugmad);
@@ -575,6 +580,8 @@ function ekranKviz() {
           el('button', { class: 'dugme', onclick: dalje }, poslednje ? 'Види резултат 🏁' : 'Даље'),
           dodatnaDugmad)));
     nizEl.textContent = k.niz >= 2 ? `🔥 ${k.niz}` : '';
+    const kockica = document.querySelectorAll('.kockice span')[k.i];
+    if (kockica) { kockica.className = tacno ? 't' : 'n'; kockica.textContent = tacno ? '✓' : '✕'; }
   };
 
   const tacnoOdgovoreno = (tacno) => { k.niz = tacno ? k.niz + 1 : 0; };
@@ -657,15 +664,43 @@ function ekranKviz() {
     el('span', { class: 'tip-pitanja' }, TIP_NAZIV[q.tip] || 'Питање'),
     el('div', { class: 'pitanje-red' }, el('p', { class: 'pitanje-tekst' }, q.pitanje), zvuk || ''),
     odgovorEl,
-    el('div', { class: 'lekcija-ime' }, '📄 ' + (k.izDnevnog ? q.predmetNaziv + ' · ' : '') + q.lekcijaNaziv));
+    el('div', { class: 'lekcija-ime' }, k.izDnevnog && el('span', {}, q.predmetNaziv), el('span', {}, '📄 ' + q.lekcijaNaziv)));
 
   prikazi(k.naslov,
     el('div', { class: 'kviz-vrh' },
-      el('div', { class: 'napredak' }, el('div', { style: `width:${(k.i / k.pitanja.length) * 100}%` })),
+      el('div', { class: 'kockice', 'aria-hidden': 'true' },
+        k.pitanja.map((_, i) => {
+          const o = k.odgovori[i];
+          return el('span', { class: o ? (o.tacno ? 't' : 'n') : i === k.i ? 'sad' : '' }, o ? (o.tacno ? '✓' : '✕') : '');
+        })),
       nizEl),
     kutija,
     mestoPanela);
   $desno.textContent = `${k.i + 1}/${k.pitanja.length}`;
+}
+
+// ocena crvenom olovkom: cifra se „napiše", pa se zaokruži (SVG potez, pathLength = 1)
+const CIFRE = {
+  5: 'M79 29 C70 30 59 29 50 31 L46 59 C55 52 67 51 74 57 C83 64 82 79 74 87 C65 95 51 93 43 85',
+  4: 'M66 27 C56 42 45 57 37 71 C52 70 70 69 87 68 M69 46 C68 63 67 80 68 96',
+  3: 'M45 37 C53 25 75 24 77 39 C79 51 67 57 56 58 C72 57 84 65 81 80 C77 95 54 96 42 85',
+  2: 'M42 44 C43 29 61 23 72 30 C84 38 78 54 67 65 C59 74 50 83 41 92 C56 90 70 90 85 91',
+};
+function ocenaSvg(ocena) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('class', 'ocena');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'оцена ' + ocena);
+  for (const [d, klasa] of [[CIFRE[ocena], 'cifra'], ['M74 17 C44 6 12 24 11 58 C10 94 44 113 75 104 C103 96 114 66 103 40 C94 19 70 9 40 22', 'krug']]) {
+    const put = document.createElementNS(ns, 'path');
+    put.setAttribute('d', d);
+    put.setAttribute('pathLength', '1');
+    put.setAttribute('class', klasa);
+    svg.append(put);
+  }
+  return svg;
 }
 
 function konfete() {
@@ -713,22 +748,18 @@ function ekranRezultat() {
   sacuvaj(n);
   const niz = k.dnevno ? nizDana(n) : 0;
 
-  const z = zvezdiceZa(procenat);
-  const [naslov, poruka] = procenat === 100 ? ['Савршено! 🎉', 'Све тачно! Ти си шампион!']
-    : procenat >= 90 ? ['Одлично! 🌟', 'Скоро све тачно!']
-      : procenat >= 70 ? ['Веома добро! 👏', 'Још мало вежбе и биће савршено.']
-        : procenat >= 40 ? ['Добро је! 💪', 'Понови грешке, па покушај поново.']
-          : ['Ништа зато! 📚', 'Прочитај лекцију још једном, па пробај опет.'];
-  const bojaPrstena = procenat >= 70 ? 'var(--zelena)' : procenat >= 40 ? 'var(--zlatna)' : 'var(--crvena)';
+  const ocena = ocenaZa(procenat);
+  const poruka = procenat === 100 ? 'Све тачно! 🎉'
+    : ocena === 5 ? 'Скоро све тачно!'
+      : ocena >= 3 ? 'Понови погрешна, па ће бити и петица.'
+        : ocena === 2 ? 'Прочитај још једном оно што није ишло.'
+          : 'Прочитај лекцију још једном, па пробај опет.';
 
   prikazi('Резултат',
     el('div', { class: 'rezultat' },
-      el('div', { class: 'zvezde-rez' }, [0, 1, 2].map((i) => el('span', { class: i < z ? '' : 'prazna' }, '⭐'))),
-      el('div', { class: 'prsten', style: `--pct:${procenat};--prsten-boja:${bojaPrstena}` },
-        el('div', { class: 'unutra' },
-          el('div', { class: 'procenat' }, procenat + '%'),
-          el('div', { class: 'od' }, `${tacnih} од ${ukupno} тачно`))),
-      el('h2', {}, naslov),
+      ocena ? ocenaSvg(ocena) : el('p', { class: 'bez-ocene' }, 'Покушај поново'),
+      ocena && el('p', { class: 'ocena-naziv' }, NAZIV_OCENE[ocena]),
+      el('p', { class: 'od' }, `${tacnih} од ${ukupno} тачно`),
       el('p', { class: 'poruka' }, poruka),
       niz > 0 && el('p', { class: 'niz-poruka' }, `🔥 ${padez(niz, 'дан', 'дана', 'дана')} заредом!`),
       pogresna.length > 0 && el('button', {
@@ -744,7 +775,7 @@ function ekranRezultat() {
           onclick: () => { trenutni = ekranLekcije; istorija.length = 0; istorija.push(ekranProfili, ekranPredmeti); ekranLekcije(); },
         }, 'Ново пропитивање'),
       el('button', { class: 'dugme sporedno', onclick: () => uDom(ekranProfili) }, '🏠 Почетна')));
-  if (procenat >= 70) konfete();
+  if (ocena === 5) konfete();
 }
 
 // ---------- start ----------

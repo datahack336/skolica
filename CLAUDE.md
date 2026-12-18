@@ -83,6 +83,16 @@ objašnjenje moraju da imaju smisla i bez ponuđenih odgovora.
 (`{v: koliko puta viđeno, d: dan}` — za izbor pitanja), `dnevno` (`{dan, niz}` — dnevno ponavljanje
 iz već rađenih lekcija, svih predmeta: 5 pitanja za 2. razred, 8 za 5.).
 
+## Izgled: „školska sveska"
+Predmeti su stvari sa đačkog stola, ne kartice: profil i predmet su **sveske** (korice u boji + etiketa
+„Име/Разред", „Предмет"), lekcije i pitanja su **list sa crvenom marginom**, kartice za učenje su
+**kartončići**, dnevno ponavljanje je **žuti papirić**. Paleta: папир `#f7fafd` (kockice `#d9e5f1`),
+мастило `#1e2a5a` za tekst, crvena olovka `#d7263d` (ocene, ispravke), marker `#ffe14d` (izbor, naglasak),
+zelena `#1e9e5a` (tačno). Font je **Andika** (`fonts/`, OFL); kurziv = „rukopis" sa srpskim pisanim
+slovima (`lang="sr-Cyrl"`). Rezultat je školska **ocena 2–5** crvenom olovkom (`ocenaZa`, `ocenaSvg`);
+ispod 45% nema ocene. Bez VELIKIH slova na oznakama i bez dekorativnih animacija — pokret samo
+kao odgovor na radnju deteta (jedini izuzetak: ocena koja se „ispiše").
+
 ## Pravila
 - Skenovi i slike iz udžbenika **ne ulaze u repozitorijum** (javan je; autorska prava). Samo tekst pitanja.
 - Samo nadimci dece, bez prezimena i drugih ličnih podataka.
