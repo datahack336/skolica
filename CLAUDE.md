@@ -64,23 +64,40 @@ strane reči i skraćenice proveri). Broj ispred naziva lekcije određuje redosl
 7. Pokaži roditelju pregled pitanja (tabela: tip, pitanje, tačan odgovor) i sačekaj potvrdu.
    Tek posle potvrde: commit i push (objavljivanje na GitHub Pages).
 
-### Štedljivo (podrazumevano kad se dodaju samo lekcije, bez izmene koda)
-Cilj: što manje tokena. Pravila iz postupka iznad (sadržaj, tipovi, grupe, format) i dalje važe.
-- **Roditelj navodi putanju** (npr. „obradi Dunja / Istorija / 05 Rim"): čitaj direktno iz lokalnog
-  Drive foldera (`~/Library/CloudStorage/GoogleDrive-*/My Drive/Školica/...`), bez pretrage Drive-a.
-  Drive API (`search_files`) samo ako folder nije sinhronizovan ili putanja nije data.
-  Ako putanja nije data, a nađe se tačno ono što se očekuje, ne traži dodatnu potvrdu spiska.
-- **Skenove čitaj samo jednom**, ne otvaraj ih ponovo radi provere.
-- **Fajl lekcije piši jednom**, direktno (bez pomoćnih skripti i međuverzija); popravke radi uz `Edit`.
-- **Bez testiranja u pregledaču** (Chrome, slike ekrana, auto-play): dovoljan je `proveri.py`.
-  Pregledač samo kad se menja `app.js`/`style.css`/`logika.js` ili roditelj traži.
-- **Pregled za roditelja:** ne prepisuj sva pitanja u razgovor. Pokreni `python3 -m http.server 8000`
-  u pozadini i reci roditelju da otvori http://localhost:8000 → profil → predmet → lekcija → „Учи"
-  (kartice pokazuju pitanje, odgovor i objašnjenje). U razgovor napiši samo kratak zbir
-  (broj pitanja po tipu, šta je izostavljeno i zašto). Tabelu u razgovoru samo ako roditelj traži.
-  Posle potvrde zaustavi server.
-- **Posle push-a:** jedna provera da je Pages izgrađen i da nova lekcija vraća 200, bez više curl-ova.
-- Odgovori kratko, bez ponavljanja onoga što je roditelj već video.
+### Štedljivo i bez roditeljevog pregleda (važi kad se dodaju samo lekcije, bez izmene koda)
+Cilj: što manje tokena i da roditelj ne mora da prolazi kroz pitanja. Pravila sadržaja iz postupka iznad
+(tipovi, grupe, format, broj pitanja) i dalje važe. Roditeljev zahtev „obradi …" je i dozvola da se posle
+provera objavi (commit + push); ne čekaj potvrdu pregleda.
+
+**Izvor je tekst, ne slike.** Google Apps Script (`tools/drive-ocr.gs`, na roditeljevom Google nalogu) u svakom
+folderu lekcije pravi `_tekst.txt` (OCR svih skenova, redom po imenu, zaglavlje `=== fajl ===`).
+1. Čitaj `_tekst.txt` iz lokalnog Drive foldera (`~/Library/CloudStorage/GoogleDrive-*/My Drive/Školica/...`),
+   bez Drive pretrage. Roditelj može da navede putanju („Dunja / Istorija / 05 Rim"); ako je ne navede,
+   nove lekcije nađi poređenjem foldera sa `data/manifest.json` (lokalni `find`, ne Drive API).
+   Ako `_tekst.txt` ne postoji ili je stariji od skenova, OCR još nije gotov: reci to i stani.
+2. OCR greške popravljaj iz konteksta: reč prelomljena crticom („Сун- чевог"), pogrešno slovo („ПЕРИС"),
+   latinično „C" u „°C", razmaci u reči. Tekst iz dve kolone i iz slika/dijagrama može biti pomešan.
+3. **Sken (sliku/PDF) otvori samo** za stranu gde tekst deluje nepotpuno, broj/godina/ime je sumnjivo
+   ili ne štima, ili se bez slike ne razume pitanje (karte, tabele, dijagrami). Ne čitaj ceo sken.
+4. Napravi pitanja po pravilima iznad; fajl lekcije piši jednom, direktno (bez pomoćnih skripti),
+   popravke radi uz `Edit`. `id`-jevi se ne menjaju kad se lekcija ponovo obrađuje.
+5. **Provera činjenica i doslednosti (obavezno, pre `proveri.py`):** za svako pitanje proveri
+   - da tačan odgovor stvarno piše u tekstu lekcije, i da se godine, brojevi, imena i redosled slažu
+     sa tekstom i sa opštim znanjem;
+   - da pitanja ne protivreče jedno drugom i da jedno ne odaje odgovor na drugo (inače `grupa`);
+   - da su netačni ponuđeni odgovori zaista netačni i da je tačan među ponuđenima;
+   - da su `prihvaceno` varijante ispravne.
+6. **Pravila kad nisi siguran:**
+   - očigledna OCR greška: ispravi iz konteksta; ako ne možeš pouzdano, otvori taj deo skena;
+   - udžbenik se razlikuje od tvog znanja: **udžbenik je izvor**, pitanje ostaje po udžbeniku
+     (deca uče iz njega); ako je udžbenik unutra nedosledan (npr. dijagram 30–100 km, tekst 30–70 km), drži se teksta;
+   - ne možeš da utvrdiš šta je tačno: izbaci pitanje (bolje manje pitanja nego jedno pogrešno);
+   - sve što si menjao ili izbacio navedi kratko u poruci commita.
+7. Bez testiranja u pregledaču (Chrome, slike ekrana, auto-play): dovoljan je `proveri.py`.
+   Pregledač samo kad se menja `app.js`/`style.css`/`logika.js` ili roditelj traži.
+8. Posle push-a jedna provera da je Pages izgrađen i da nova lekcija vraća 200.
+9. U odgovoru roditelju samo kratak zbir: broj pitanja po tipu, šta je izostavljeno/izmenjeno i zašto.
+   Tabelu sa pitanjima samo ako je roditelj traži.
 
 **Engleski jezik:** uputstva i pitanja na srpskom (ćirilica), a engleske reči/rečenice ostaju na engleskom;
 `prihvaceno` sadrži engleski odgovor (bez preslovljavanja). `proveri.py` tu ne upozorava na latinicu.
