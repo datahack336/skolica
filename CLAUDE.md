@@ -64,6 +64,24 @@ strane reči i skraćenice proveri). Broj ispred naziva lekcije određuje redosl
 7. Pokaži roditelju pregled pitanja (tabela: tip, pitanje, tačan odgovor) i sačekaj potvrdu.
    Tek posle potvrde: commit i push (objavljivanje na GitHub Pages).
 
+### Štedljivo (podrazumevano kad se dodaju samo lekcije, bez izmene koda)
+Cilj: što manje tokena. Pravila iz postupka iznad (sadržaj, tipovi, grupe, format) i dalje važe.
+- **Roditelj navodi putanju** (npr. „obradi Dunja / Istorija / 05 Rim"): čitaj direktno iz lokalnog
+  Drive foldera (`~/Library/CloudStorage/GoogleDrive-*/My Drive/Školica/...`), bez pretrage Drive-a.
+  Drive API (`search_files`) samo ako folder nije sinhronizovan ili putanja nije data.
+  Ako putanja nije data, a nađe se tačno ono što se očekuje, ne traži dodatnu potvrdu spiska.
+- **Skenove čitaj samo jednom**, ne otvaraj ih ponovo radi provere.
+- **Fajl lekcije piši jednom**, direktno (bez pomoćnih skripti i međuverzija); popravke radi uz `Edit`.
+- **Bez testiranja u pregledaču** (Chrome, slike ekrana, auto-play): dovoljan je `proveri.py`.
+  Pregledač samo kad se menja `app.js`/`style.css`/`logika.js` ili roditelj traži.
+- **Pregled za roditelja:** ne prepisuj sva pitanja u razgovor. Pokreni `python3 -m http.server 8000`
+  u pozadini i reci roditelju da otvori http://localhost:8000 → profil → predmet → lekcija → „Учи"
+  (kartice pokazuju pitanje, odgovor i objašnjenje). U razgovor napiši samo kratak zbir
+  (broj pitanja po tipu, šta je izostavljeno i zašto). Tabelu u razgovoru samo ako roditelj traži.
+  Posle potvrde zaustavi server.
+- **Posle push-a:** jedna provera da je Pages izgrađen i da nova lekcija vraća 200, bez više curl-ova.
+- Odgovori kratko, bez ponavljanja onoga što je roditelj već video.
+
 **Engleski jezik:** uputstva i pitanja na srpskom (ćirilica), a engleske reči/rečenice ostaju na engleskom;
 `prihvaceno` sadrži engleski odgovor (bez preslovljavanja). `proveri.py` tu ne upozorava na latinicu.
 
