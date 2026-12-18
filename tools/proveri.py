@@ -8,6 +8,7 @@ from pathlib import Path
 
 KOREN = Path(__file__).resolve().parent.parent
 ID = re.compile(r'^[a-z0-9][a-z0-9-]*$')
+JEDINICE = re.compile(r'(?<![A-Za-z])(km|m|cm|mm|kg|g|l|°C)(?![A-Za-z])')
 LATINICA = re.compile(r'[A-Za-zČĆŠŽĐčćšžđ]')
 greske, upozorenja = [], []
 
@@ -80,6 +81,7 @@ def proveri_lekciju(putanja, lek, strani_jezik=False):
         if 'grupa' in q and not (isinstance(q['grupa'], str) and ID.match(q['grupa'])):
             greske.append(f'{m}: "grupa" mora biti ASCII malim slovima sa crticama')
         tekst = ' '.join(str(x) for x in [q.get('pitanje') or '', q.get('objasnjenje') or '', q.get('tekst') or ''] + list(q.get('ponudjeno') or []) + list(q.get('prihvaceno') or []) + list(q.get('stavke') or []) + list(q.get('visak') or []))
+        tekst = JEDINICE.sub('', tekst)  # мерне јединице као у уџбенику (km, °C)
         if not strani_jezik and LATINICA.search(tekst):
             upozorenja.append(f'{m}: ima latiničnih slova (sve treba da bude ćirilicom)')
     if lek.get('brojPitanja') not in (None, len(pit)):

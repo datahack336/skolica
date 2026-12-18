@@ -41,6 +41,31 @@
               "brojPitanja": 51
             }
           ]
+        },
+        {
+          "id": "geografija",
+          "naziv": "Географија",
+          "emoji": "🌍",
+          "lekcije": [
+            {
+              "id": "01-postanak-i-unutrasnja-gradja-zemlje",
+              "naziv": "Постанак и унутрашња грађа Земље",
+              "fajl": "data/dunja/geografija/01-postanak-i-unutrasnja-gradja-zemlje.json",
+              "brojPitanja": 31
+            },
+            {
+              "id": "02-litosferne-ploce",
+              "naziv": "Литосферне плоче",
+              "fajl": "data/dunja/geografija/02-litosferne-ploce.json",
+              "brojPitanja": 35
+            },
+            {
+              "id": "03-vulkani-i-zemljotresi",
+              "naziv": "Вулкани и земљотреси",
+              "fajl": "data/dunja/geografija/03-vulkani-i-zemljotresi.json",
+              "brojPitanja": 41
+            }
+          ]
         }
       ]
     }
