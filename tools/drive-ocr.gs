@@ -1,8 +1,8 @@
 /**
  * Školica: OCR skenova na Google Drive-u (Google Apps Script).
  *
- * Za svaki folder lekcije pravi jedan fajl "_tekst.txt" sa tekstom svih skenova (PDF/JPG/PNG),
- * redom po imenu fajla. Ponovo ga pravi samo kad se neki sken doda ili izmeni.
+ * Svaki novi sken (PDF/JPG/PNG) pretvara u tekst: pored "sken.pdf" nastaje "sken.txt".
+ * Obrađuje samo nove ili izmenjene skenove; već pretvoreni se preskaču.
  *
  * Podešavanje (jednom):
  *  1. script.google.com → Novi projekat → nalepi ovaj kod.
@@ -13,7 +13,7 @@
 
 const KORENSKI_FOLDER = 'Školica';
 const JEZIK_OCR = 'sr';           // srpski (ćirilica)
-const IME_TEKSTA = '_tekst.txt';
+const STARI_ZBIRNI = '_tekst.txt'; // nastao u prvoj verziji skripta; ne pravi se više
 const MAX_MS = 5 * 60 * 1000;     // Apps Script staje posle 6 min; stajemo ranije
 const OBRADJIVI = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -36,31 +36,35 @@ function obidji_(folder, pocetak) {
 }
 
 function obradiFolder_(folder, pocetak) {
-  const skenovi = [];
+  const sadrzaj = [];
   const fajlovi = folder.getFiles();
-  while (fajlovi.hasNext()) {
-    const fj = fajlovi.next();
-    if (fj.getName() === IME_TEKSTA) continue;
-    if (OBRADJIVI.indexOf(fj.getMimeType()) >= 0) skenovi.push(fj);
-    else if (/\.(heic|heif)$/i.test(fj.getName()))
-      console.warn('HEIC nije podržan za OCR, preskačem: ' + fj.getName() + ' u ' + folder.getName());
-  }
-  if (!skenovi.length) return;
+  while (fajlovi.hasNext()) sadrzaj.push(fajlovi.next());
 
-  const postojeci = folder.getFilesByName(IME_TEKSTA);
-  let tekstFajl = postojeci.hasNext() ? postojeci.next() : null;
-  const najnoviji = Math.max.apply(null, skenovi.map(function (s) { return s.getLastUpdated().getTime(); }));
-  if (tekstFajl && tekstFajl.getLastUpdated().getTime() > najnoviji) return; // već ažurno
-  if (Date.now() - pocetak > MAX_MS) return;
-
-  skenovi.sort(function (a, b) { return a.getName().localeCompare(b.getName(), undefined, { numeric: true }); });
-  const delovi = skenovi.map(function (s) {
-    return '=== ' + s.getName() + ' ===\n' + ocr_(s, folder);
+  const tekstovi = {}; // ime teksta → vreme poslednje izmene
+  let stariTekst = 0;  // stariji zbirni _tekst.txt (jedan fajl za celu lekciju)
+  sadrzaj.forEach(function (f) {
+    if (f.getName() === STARI_ZBIRNI) stariTekst = f.getLastUpdated().getTime();
+    else if (/\.txt$/i.test(f.getName())) tekstovi[f.getName()] = f.getLastUpdated().getTime();
   });
-  const tekst = delovi.join('\n\n');
-  if (tekstFajl) tekstFajl.setContent(tekst);
-  else folder.createFile(IME_TEKSTA, tekst, MimeType.PLAIN_TEXT);
-  console.log('Gotovo: ' + folder.getName() + ' (' + skenovi.length + ' fajl/a, ' + tekst.length + ' znakova)');
+
+  sadrzaj.forEach(function (sken) {
+    if (OBRADJIVI.indexOf(sken.getMimeType()) < 0) {
+      if (/\.(heic|heif)$/i.test(sken.getName()))
+        console.warn('HEIC nije podržan za OCR, preskačem: ' + sken.getName() + ' u ' + folder.getName());
+      return;
+    }
+    const izmenjen = sken.getLastUpdated().getTime();
+    const imeTeksta = sken.getName().replace(/\.[^.]+$/, '') + '.txt';
+    if (tekstovi[imeTeksta] > izmenjen) return; // već pretvoren
+    if (stariTekst > izmenjen) return;          // pokriva ga stariji zbirni fajl
+    if (Date.now() - pocetak > MAX_MS) return;  // nastavlja pri sledećem pokretanju
+
+    const tekst = ocr_(sken, folder);
+    const postojeci = folder.getFilesByName(imeTeksta);
+    if (postojeci.hasNext()) postojeci.next().setContent(tekst);
+    else folder.createFile(imeTeksta, tekst, MimeType.PLAIN_TEXT);
+    console.log('Gotovo: ' + folder.getName() + ' / ' + sken.getName() + ' (' + tekst.length + ' znakova)');
+  });
 }
 
 // Pretvara sken u privremeni Google Doc (tu radi OCR), uzima tekst, pa doc baci u kantu.

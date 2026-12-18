@@ -70,11 +70,12 @@ Cilj: što manje tokena i da roditelj ne mora da prolazi kroz pitanja. Pravila s
 provera objavi (commit + push); ne čekaj potvrdu pregleda.
 
 **Izvor je tekst, ne slike.** Google Apps Script (`tools/drive-ocr.gs`, na roditeljevom Google nalogu) u svakom
-folderu lekcije pravi `_tekst.txt` (OCR svih skenova, redom po imenu, zaglavlje `=== fajl ===`).
-1. Čitaj `_tekst.txt` iz lokalnog Drive foldera (`~/Library/CloudStorage/GoogleDrive-*/My Drive/Školica/...`),
+folderu lekcije pravi `<ime skena>.txt` pored svakog novog skena (OCR); stariji lekcije imaju jedan zbirni
+`_tekst.txt` (zaglavlje `=== fajl ===` po skenu).
+1. Čitaj sve `.txt` u folderu lekcije (redom po imenu) iz lokalnog Drive foldera (`~/Library/CloudStorage/GoogleDrive-*/My Drive/Školica/...`),
    bez Drive pretrage. Roditelj može da navede putanju („Dunja / Istorija / 05 Rim"); ako je ne navede,
    nove lekcije nađi poređenjem foldera sa `data/manifest.json` (lokalni `find`, ne Drive API).
-   Ako `_tekst.txt` ne postoji ili je stariji od skenova, OCR još nije gotov: reci to i stani.
+   Ako neki sken nema `.txt` (a nema ni `_tekst.txt`) ili je stariji od skena, OCR još nije gotov: reci to i stani.
 2. OCR greške popravljaj iz konteksta: reč prelomljena crticom („Сун- чевог"), pogrešno slovo („ПЕРИС"),
    latinično „C" u „°C", razmaci u reči. Tekst iz dve kolone i iz slika/dijagrama može biti pomešan.
 3. **Sken (sliku/PDF) otvori samo** za stranu gde tekst deluje nepotpuno, broj/godina/ime je sumnjivo
