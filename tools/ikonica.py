@@ -5,7 +5,7 @@ import struct
 import zlib
 from pathlib import Path
 
-PLAVA = (79, 124, 255)
+PLAVA = (124, 92, 255)
 ZUTA = (255, 200, 61)
 BELA = (255, 255, 255)
 ZELENA = (34, 165, 89)
