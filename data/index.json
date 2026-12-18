@@ -1,0 +1,48 @@
+{
+  "profili": [
+    {
+      "id": "ogi",
+      "ime": "Оги",
+      "razred": 2,
+      "emoji": "🦊",
+      "boja": "#ff8a3d",
+      "predmeti": [
+        {
+          "id": "svet-oko-nas",
+          "naziv": "Свет око нас",
+          "emoji": "🌳",
+          "lekcije": [
+            {
+              "id": "01-biljke",
+              "naziv": "Делови биљке (пример)",
+              "fajl": "data/ogi/svet-oko-nas/01-biljke.json",
+              "brojPitanja": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dunja",
+      "ime": "Дуња",
+      "razred": 5,
+      "emoji": "🦉",
+      "boja": "#4f7cff",
+      "predmeti": [
+        {
+          "id": "istorija",
+          "naziv": "Историја",
+          "emoji": "🏺",
+          "lekcije": [
+            {
+              "id": "01-praistorija",
+              "naziv": "Праисторија (пример)",
+              "fajl": "data/dunja/istorija/01-praistorija.json",
+              "brojPitanja": 12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

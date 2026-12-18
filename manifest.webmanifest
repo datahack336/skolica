@@ -1,0 +1,15 @@
+{
+  "name": "Школица",
+  "short_name": "Школица",
+  "lang": "sr-Cyrl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#4f7cff",
+  "icons": [
+    { "src": "ikonice/ikonica-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "ikonice/ikonica-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

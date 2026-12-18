@@ -1,0 +1,8 @@
+# Skenovi iz udžbenika se nikad ne objavljuju
+skenovi/
+*.jpg
+*.jpeg
+*.heic
+*.pdf
+.DS_Store
+__pycache__/
