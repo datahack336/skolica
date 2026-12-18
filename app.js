@@ -120,20 +120,76 @@ function zvezdiceZa(pct) { return pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 
 function napredak(pid) {
   try {
     const n = JSON.parse(localStorage.getItem('skolica:' + (pid || stanje.profil.id)));
-    if (n && n.lekcije && n.pogresna) return n;
+    if (n && n.lekcije && n.pogresna) {
+      n.pitanja = n.pitanja || {}; // kljuc -> {v: koliko puta viđeno, d: dan poslednjeg viđenja}
+      n.dnevno = n.dnevno || { dan: 0, niz: 0 };
+      return n;
+    }
   } catch (_) { /* oštećen zapis — počni ispočetka */ }
-  return { lekcije: {}, pogresna: {} };
+  return { lekcije: {}, pogresna: {}, pitanja: {}, dnevno: { dan: 0, niz: 0 } };
+}
+
+// statistika za izaberiPitanja (logika.js)
+function statistikaPitanja(n) {
+  const s = {};
+  for (const [k, p] of Object.entries(n.pitanja)) s[k] = { videno: p.v, dan: p.d };
+  for (const k of Object.keys(n.pogresna)) s[k] = Object.assign(s[k] || { videno: 1, dan: 0 }, { pogresno: true });
+  return s;
+}
+
+// niz dana zaredom sa urađenim dnevnim ponavljanjem (0 ako je prekinut)
+function nizDana(n) {
+  return n.dnevno.dan >= danasnjiDan() - 1 ? n.dnevno.niz : 0;
 }
 
 function sacuvaj(n) {
   try { localStorage.setItem('skolica:' + stanje.profil.id, JSON.stringify(n)); } catch (_) { /* privatni režim */ }
 }
 
-function zapamtiOdgovor(pitanje, tacno) {
+function zapamtiOdgovor(pitanje, tacno, ispravka) {
   const n = napredak();
   if (tacno) delete n.pogresna[pitanje.kljuc];
   else n.pogresna[pitanje.kljuc] = true;
+  if (!ispravka) { // "Знао сам…" ne broji isto pitanje dvaput
+    const p = n.pitanja[pitanje.kljuc] || { v: 0 };
+    n.pitanja[pitanje.kljuc] = { v: p.v + 1, d: danasnjiDan() };
+  }
   sacuvaj(n);
+}
+
+// sva pitanja iz datih lekcija, sa ključem za napredak i podacima o lekciji
+async function fondPitanja(parovi) { // [{pr, l}]
+  const fond = [];
+  for (const { pr, l } of parovi) {
+    const podaci = await ucitajLekciju(l);
+    for (const q of podaci.pitanja) {
+      fond.push(Object.assign({}, q, {
+        kljuc: pr.id + '/' + l.id + '/' + q.id,
+        grupa: q.grupa ? pr.id + '/' + l.id + '/' + q.grupa : undefined,
+        lekcijaId: l.id, lekcijaNaziv: l.naziv, predmetNaziv: pr.naziv,
+      }));
+    }
+  }
+  return fond;
+}
+
+// lekcije profila koje je dete već radilo (za dnevno ponavljanje)
+function radjeneLekcije(n) {
+  const kljucevi = Object.keys(n.pitanja).concat(Object.keys(n.pogresna));
+  const parovi = [];
+  for (const pr of stanje.profil.predmeti) {
+    for (const l of pr.lekcije) {
+      const pref = pr.id + '/' + l.id;
+      if (n.lekcije[pref] || kljucevi.some((k) => k.startsWith(pref + '/'))) parovi.push({ pr, l });
+    }
+  }
+  return parovi;
+}
+
+function odgovorNaKartici(q) {
+  if (q.tip === 'abc') return q.ponudjeno[q.tacno];
+  if (q.tip === 'tn') return q.tacno ? '👍 Тачно' : '👎 Нетачно';
+  return q.prihvaceno[0];
 }
 
 function savladano(n, pr) {
@@ -222,10 +278,28 @@ function ekranPredmeti() {
     prikazi(p.ime, el('p', { class: 'prazno' }, el('span', { class: 'veliki' }, '📚'), 'Још нема унетих лекција.'));
     return;
   }
+  // dnevno ponavljanje: nekoliko pitanja iz već rađenih lekcija, svih predmeta
+  const radjene = radjeneLekcije(n);
+  const urađenoDanas = n.dnevno.dan === danasnjiDan();
+  const niz = nizDana(n);
+  const brojDnevno = p.razred <= 2 ? 5 : 8;
+  const dnevno = el('button', {
+    class: 'dnevno' + (urađenoDanas ? ' gotovo' : ''), disabled: radjene.length === 0,
+    onclick: () => pokreniDnevno(brojDnevno),
+  },
+  el('span', { class: 'ikona' }, urađenoDanas ? '✅' : '🧠'),
+  el('span', { class: 'tekst' },
+    el('b', {}, urađenoDanas ? 'Понављање за данас је готово!' : 'Дневно понављање'),
+    el('span', {}, radjene.length === 0
+      ? 'Откључава се кад урадиш прву лекцију.'
+      : urađenoDanas ? 'Можеш још једном ако желиш.' : `${brojDnevno} питања из старих лекција, да се не заборави.`)),
+  niz > 0 && el('span', { class: 'niz-dana', title: 'дана заредом' }, '🔥 ' + niz));
+
   prikazi(p.ime,
     el('div', { class: 'pozdrav' },
       el('h2', {}, `${pozdrav}, ${p.ime}! 👋`),
       el('p', {}, 'Шта учимо данас?')),
+    dnevno,
     el('div', { class: 'predmeti' },
       p.predmeti.map((pr, i) => {
         const t = temaPredmeta(pr, i);
@@ -252,6 +326,7 @@ function ekranLekcije() {
   const izab = stanje.izabrane;
 
   const start = el('button', { class: 'dugme', onclick: () => pokreni() });
+  const kartice = el('button', { class: 'dugme sporedno', onclick: () => pokreniKartice() }, '🃏 Учи');
   const redovi = [];
   const sveCip = el('button', {
     class: 'cip',
@@ -271,6 +346,7 @@ function ekranLekcije() {
       red.querySelector('.kvacica').textContent = da ? '✓' : '';
     });
     start.disabled = izab.size === 0;
+    kartice.disabled = izab.size === 0;
     start.textContent = izab.size === 0 ? 'Изабери лекцију' : `Крени! 🚀`;
     const sve = izab.size === pr.lekcije.length;
     sveCip.textContent = sve ? '✕ Поништи избор' : '☑️ Изабери све';
@@ -317,50 +393,146 @@ function ekranLekcije() {
       brojPogresnih > 0 && el('button', { class: 'cip greske', onclick: () => pokreni({ samoPogresna: true }) },
         `🔁 Понови грешке (${brojPogresnih})`)),
     el('div', { class: 'lekcije', style: stilTeme(t.boja, 't') }, redovi.map((r) => r.red)),
-    el('div', { class: 'akcije' }, el('div', { class: 'oznaka' }, 'Колико питања?'), segment, start),
+    el('div', { class: 'akcije' }, el('div', { class: 'oznaka' }, 'Колико питања?'), segment,
+      el('div', { class: 'dva-dugmeta' }, kartice, start)),
   );
   osvezi();
 }
 
+function greskaUcitavanja(e) {
+  prikazi('Грешка', el('p', { class: 'greska' }, 'Не могу да учитам питања. Провери интернет и покушај поново.'));
+  console.error(e);
+}
+
 async function pokreni({ samoPogresna = false, pitanja = null } = {}) {
   const pr = stanje.predmet;
-  let skup = pitanja;
+  let skup;
   try {
-    if (!skup) {
+    if (pitanja) {
+      skup = promesaj(pitanja);
+    } else {
       const n = napredak();
       const lekcije = samoPogresna
         ? pr.lekcije.filter((l) => Object.keys(n.pogresna).some((k) => k.startsWith(pr.id + '/' + l.id + '/')))
         : pr.lekcije.filter((l) => stanje.izabrane.has(l.id));
-      skup = [];
-      for (const l of lekcije) {
-        const podaci = await ucitajLekciju(l);
-        for (const q of podaci.pitanja) {
-          const kljuc = pr.id + '/' + l.id + '/' + q.id;
-          if (samoPogresna && !n.pogresna[kljuc]) continue;
-          skup.push(Object.assign({}, q, { kljuc, lekcijaId: l.id, lekcijaNaziv: l.naziv }));
-        }
-      }
-      skup = promesaj(skup);
-      if (!samoPogresna && stanje.broj > 0) skup = skup.slice(0, stanje.broj);
-    } else {
-      skup = promesaj(skup);
+      const fond = await fondPitanja(lekcije.map((l) => ({ pr, l })));
+      skup = samoPogresna
+        ? promesaj(fond.filter((q) => n.pogresna[q.kljuc]))
+        : izaberiPitanja(fond, stanje.broj, statistikaPitanja(n), danasnjiDan());
     }
-  } catch (e) {
-    prikazi('Грешка', el('p', { class: 'greska' }, 'Не могу да учитам питања. Провери интернет и покушај поново.'));
-    console.error(e);
-    return;
-  }
+  } catch (e) { greskaUcitavanja(e); return; }
+  const izDnevnog = !!(pitanja && stanje.kviz && stanje.kviz.izDnevnog);
+  zapocniKviz(skup, {
+    naslov: izDnevnog ? stanje.kviz.naslov : pr.naziv,
+    ponavljanje: samoPogresna || !!pitanja, // ponavljanje grešaka ne menja "najbolji rezultat" lekcije
+    izDnevnog,
+  });
+}
+
+async function pokreniDnevno(broj) {
+  const n = napredak();
+  let skup;
+  try {
+    const fond = await fondPitanja(radjeneLekcije(n));
+    skup = izaberiPitanja(fond, broj, statistikaPitanja(n), danasnjiDan());
+  } catch (e) { greskaUcitavanja(e); return; }
+  zapocniKviz(skup, { naslov: 'Дневно понављање', ponavljanje: true, dnevno: true, izDnevnog: true });
+}
+
+function zapocniKviz(skup, opcije) {
   if (!skup.length) {
-    prikazi(pr.naziv, el('p', { class: 'prazno' }, el('span', { class: 'veliki' }, '🤷'), 'Нема питања за изабране лекције.'));
+    prikazi(opcije.naslov, el('p', { class: 'prazno' }, el('span', { class: 'veliki' }, '🤷'), 'Нема питања за изабране лекције.'));
     return;
   }
   for (const q of skup) {
     if (q.tip === 'abc') q.redosled = promesaj(q.ponudjeno.map((_, i) => i));
   }
-  // ponavljanje grešaka ne menja "najbolji rezultat" lekcije
-  stanje.kviz = { pitanja: skup, i: 0, odgovori: [], niz: 0, ponavljanje: samoPogresna || !!pitanja };
-  if (trenutni === ekranKviz || trenutni === ekranRezultat) { trenutni = ekranKviz; ekranKviz(); }
+  stanje.kviz = Object.assign({ pitanja: skup, i: 0, odgovori: [], niz: 0, ponavljanje: false, dnevno: false, izDnevnog: false }, opcije);
+  if (trenutni === ekranKviz || trenutni === ekranRezultat || trenutni === ekranKartice) { trenutni = ekranKviz; ekranKviz(); }
   else idi(ekranKviz);
+}
+
+// ---------- kartice za učenje ----------
+
+async function pokreniKartice() {
+  const pr = stanje.predmet;
+  let fond;
+  try {
+    fond = await fondPitanja(pr.lekcije.filter((l) => stanje.izabrane.has(l.id)).map((l) => ({ pr, l })));
+  } catch (e) { greskaUcitavanja(e); return; }
+  // pitanja o istom podatku (ista grupa) — dovoljna je jedna kartica
+  const grupe = new Set();
+  const spil = fond.filter((q) => !q.grupa || (!grupe.has(q.grupa) && grupe.add(q.grupa)));
+  stanje.kartice = { sve: spil, spil: spil.slice(), znam: 0, okrenuta: false };
+  idi(ekranKartice);
+}
+
+function ekranKartice() {
+  const s = stanje.kartice;
+  const pr = stanje.predmet;
+  if (!s.spil.length) {
+    prikazi(pr.naziv,
+      el('div', { class: 'rezultat' },
+        el('div', { class: 'veliki-emoji' }, '🎉'),
+        el('h2', {}, 'Прошли смо све картице!'),
+        el('p', { class: 'poruka' }, 'Сад провери колико знаш.'),
+        el('button', { class: 'dugme', onclick: () => pokreni() }, 'Пропитај ме 🚀'),
+        el('button', {
+          class: 'dugme sporedno',
+          onclick: () => { s.spil = promesaj(s.sve); s.znam = 0; s.okrenuta = false; ekranKartice(); },
+        }, '🔁 Још једном')));
+    return;
+  }
+  const q = s.spil[0];
+  const ukupno = s.sve.length;
+  const tipNaziv = q.tip === 'tn' ? 'Тачно или нетачно?' : 'Питање';
+
+  const savet = el('p', { class: 'savet' }, '👆 Размисли, па додирни картицу');
+  const dugmad = el('div', { class: 'dva-dugmeta' },
+    el('button', {
+      class: 'dugme sporedno',
+      onclick: () => { s.spil.push(s.spil.shift()); s.okrenuta = false; ekranKartice(); },
+    }, '🔁 Још учим'),
+    el('button', {
+      class: 'dugme zeleno',
+      onclick: () => { s.spil.shift(); s.znam++; s.okrenuta = false; ekranKartice(); },
+    }, '✓ Знам'));
+  const okreni = () => {
+    s.okrenuta = !s.okrenuta;
+    kartica.classList.toggle('okrenuta', s.okrenuta);
+    dugmad.hidden = !s.okrenuta;
+    savet.hidden = s.okrenuta;
+  };
+  const kartica = el('div', {
+    class: 'kartica', role: 'button', tabindex: '0', onclick: okreni,
+    onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); okreni(); } },
+  },
+  el('div', { class: 'kartica-unutra' },
+    el('div', { class: 'lice' },
+      el('span', { class: 'tip-pitanja' }, tipNaziv),
+      el('p', { class: 'kartica-tekst' }, q.pitanje),
+      el('span', { class: 'lekcija-ime' }, '📄 ' + q.lekcijaNaziv)),
+    el('div', { class: 'nalicje' },
+      el('span', { class: 'tip-pitanja' }, 'Одговор'),
+      el('p', { class: 'kartica-odgovor' }, odgovorNaKartici(q)),
+      q.objasnjenje && el('p', { class: 'kartica-objasnjenje' }, q.objasnjenje))));
+  dugmad.hidden = true;
+
+  const mali = stanje.profil.razred <= 2;
+  const zvuk = mali && imaGovor && el('button', {
+    class: 'dugme-zvuk', 'aria-label': 'Прочитај', hidden: !srpskiGlas(),
+    onclick: () => procitaj(s.okrenuta
+      ? (q.tip === 'tn' ? (q.tacno ? 'Тачно' : 'Нетачно') : odgovorNaKartici(q)) + '. ' + (q.objasnjenje || '')
+      : q.pitanje),
+  }, '🔊');
+
+  prikazi(pr.naziv,
+    el('div', { class: 'kviz-vrh' },
+      el('div', { class: 'napredak' }, el('div', { style: `width:${(s.znam / ukupno) * 100}%` }))),
+    kartica,
+    el('div', { class: 'ispod-kartice' }, savet, zvuk || ''),
+    dugmad);
+  $desno.textContent = `${s.znam}/${ukupno}`;
 }
 
 const TIP_NAZIV = { abc: 'Заокружи тачан одговор', tn: 'Тачно или нетачно?', upis: 'Упиши одговор' };
@@ -376,9 +548,9 @@ function ekranKviz() {
   const mestoPanela = el('div');
   const nizEl = el('span', { class: 'niz' }, k.niz >= 2 ? `🔥 ${k.niz}` : '');
 
-  const zabelezi = (tacno) => {
+  const zabelezi = (tacno, ispravka) => {
     k.odgovori[k.i] = { q, tacno };
-    zapamtiOdgovor(q, tacno);
+    zapamtiOdgovor(q, tacno, ispravka);
   };
 
   const dalje = () => { zaustaviGovor(); k.i++; ekranKviz(); };
@@ -459,7 +631,7 @@ function ekranKviz() {
           class: 'dugme priznaj',
           onclick: () => {
             unos.classList.replace('pogresan', 'tacan');
-            zabelezi(true);
+            zabelezi(true, true);
             k.niz += 1;
             prikaziPanel(true, el('div', {}, 'Тачан одговор: ', el('b', {}, r.ocekivano)));
           },
@@ -485,9 +657,9 @@ function ekranKviz() {
     el('span', { class: 'tip-pitanja' }, TIP_NAZIV[q.tip] || 'Питање'),
     el('div', { class: 'pitanje-red' }, el('p', { class: 'pitanje-tekst' }, q.pitanje), zvuk || ''),
     odgovorEl,
-    el('div', { class: 'lekcija-ime' }, '📄 ' + q.lekcijaNaziv));
+    el('div', { class: 'lekcija-ime' }, '📄 ' + (k.izDnevnog ? q.predmetNaziv + ' · ' : '') + q.lekcijaNaziv));
 
-  prikazi(stanje.predmet.naziv,
+  prikazi(k.naslov,
     el('div', { class: 'kviz-vrh' },
       el('div', { class: 'napredak' }, el('div', { style: `width:${(k.i / k.pitanja.length) * 100}%` })),
       nizEl),
@@ -533,7 +705,13 @@ function ekranRezultat() {
     const stari = n.lekcije[kljuc];
     n.lekcije[kljuc] = { najbolje: Math.max(pct, stari ? stari.najbolje : 0), puta: (stari ? stari.puta : 0) + 1 };
   }
+  // dnevno ponavljanje: jednom dnevno produži niz dana zaredom
+  const danas = danasnjiDan();
+  if (k.dnevno && n.dnevno.dan !== danas) {
+    n.dnevno = { dan: danas, niz: n.dnevno.dan === danas - 1 ? n.dnevno.niz + 1 : 1 };
+  }
   sacuvaj(n);
+  const niz = k.dnevno ? nizDana(n) : 0;
 
   const z = zvezdiceZa(procenat);
   const [naslov, poruka] = procenat === 100 ? ['Савршено! 🎉', 'Све тачно! Ти си шампион!']
@@ -552,13 +730,19 @@ function ekranRezultat() {
           el('div', { class: 'od' }, `${tacnih} од ${ukupno} тачно`))),
       el('h2', {}, naslov),
       el('p', { class: 'poruka' }, poruka),
+      niz > 0 && el('p', { class: 'niz-poruka' }, `🔥 ${padez(niz, 'дан', 'дана', 'дана')} заредом!`),
       pogresna.length > 0 && el('button', {
         class: 'dugme', onclick: () => pokreni({ pitanja: pogresna }),
       }, `🔁 Понови погрешна (${pogresna.length})`),
-      el('button', {
-        class: 'dugme sporedno',
-        onclick: () => { trenutni = ekranLekcije; istorija.length = 0; istorija.push(ekranProfili, ekranPredmeti); ekranLekcije(); },
-      }, 'Ново пропитивање'),
+      k.izDnevnog
+        ? el('button', {
+          class: 'dugme sporedno',
+          onclick: () => { trenutni = ekranPredmeti; istorija.length = 0; istorija.push(ekranProfili); ekranPredmeti(); },
+        }, 'Назад на предмете')
+        : el('button', {
+          class: 'dugme sporedno',
+          onclick: () => { trenutni = ekranLekcije; istorija.length = 0; istorija.push(ekranProfili, ekranPredmeti); ekranLekcije(); },
+        }, 'Ново пропитивање'),
       el('button', { class: 'dugme sporedno', onclick: () => uDom(ekranProfili) }, '🏠 Почетна')));
   if (procenat >= 70) konfete();
 }

@@ -87,6 +87,72 @@ function promesaj(niz) {
   return a;
 }
 
+// Redni broj današnjeg dana (po lokalnom vremenu) — za "kad je pitanje poslednji put viđeno".
+function danasnjiDan(sada) {
+  const d = sada || new Date();
+  return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+}
+
+// Koliko je pitanje "potrebno": pogrešno > neviđeno > davno viđeno > skoro viđeno.
+// stat = { videno: broj, pogresno: bool, dan: redni broj dana kad je poslednji put viđeno }
+function tezinaPitanja(stat, danas) {
+  if (!stat || !stat.videno) return stat && stat.pogresno ? 5 : 3;
+  if (stat.pogresno) return 5;
+  const proslo = Math.max(0, danas - (stat.dan || 0));
+  return 0.5 + Math.min(proslo, 14) / 7; // 0.5 (danas) … 2.5 (pre 2+ nedelje)
+}
+
+// Iz fonda pitanja izvlači `broj` njih:
+//  - nasumično, ali sa prednošću za pogrešna, neviđena i davno viđena pitanja;
+//  - tipovi (abc / tn / upis) u istom odnosu kao u celom fondu;
+//  - iz iste "grupe" (isti podatak, drugačije pitano) najviše jedno, ako može.
+// pitanja: [{kljuc, tip, grupa?}], statistika: {kljuc: stat}; rnd: za testove.
+function izaberiPitanja(pitanja, broj, statistika, danas, rnd) {
+  rnd = rnd || Math.random;
+  statistika = statistika || {};
+  if (!broj || broj >= pitanja.length) return promesaj(pitanja);
+
+  const poredak = pitanja
+    .map((q) => ({ q, k: Math.pow(rnd() || 1e-9, 1 / tezinaPitanja(statistika[q.kljuc], danas)) }))
+    .sort((a, b) => b.k - a.k)
+    .map((x) => x.q);
+
+  // kvote po tipu: proporcionalno, ostatak ide tipovima sa najvećim razlomkom
+  const poTipu = {};
+  for (const q of pitanja) poTipu[q.tip] = (poTipu[q.tip] || 0) + 1;
+  const kvota = {};
+  const razlomci = [];
+  let podeljeno = 0;
+  for (const [tip, n] of Object.entries(poTipu)) {
+    const tacno = (broj * n) / pitanja.length;
+    kvota[tip] = Math.floor(tacno);
+    podeljeno += kvota[tip];
+    razlomci.push([tacno - kvota[tip], tip]);
+  }
+  razlomci.sort((a, b) => b[0] - a[0]);
+  for (let i = 0; i < broj - podeljeno; i++) kvota[razlomci[i % razlomci.length][1]]++;
+
+  const izabrano = [];
+  const uzeto = new Set();
+  const grupe = new Set();
+  const prolaz = (postujKvotu, postujGrupu) => {
+    for (const q of poredak) {
+      if (izabrano.length >= broj) return;
+      if (uzeto.has(q)) continue;
+      if (postujKvotu && !(kvota[q.tip] > 0)) continue;
+      if (postujGrupu && q.grupa && grupe.has(q.grupa)) continue;
+      izabrano.push(q);
+      uzeto.add(q);
+      kvota[q.tip]--;
+      if (q.grupa) grupe.add(q.grupa);
+    }
+  };
+  prolaz(true, true);
+  prolaz(false, true);
+  prolaz(false, false);
+  return promesaj(izabrano);
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { uCirilicu, normalizuj, bezKvacica, levenstajn, proveriUpis, promesaj };
+  module.exports = { uCirilicu, normalizuj, bezKvacica, levenstajn, proveriUpis, promesaj, danasnjiDan, tezinaPitanja, izaberiPitanja };
 }

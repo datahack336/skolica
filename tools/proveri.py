@@ -51,6 +51,8 @@ def proveri_lekciju(putanja, lek, strani_jezik=False):
                 greske.append(f'{m}: "prihvaceno" mora biti neprazna lista')
         else:
             greske.append(f'{m}: nepoznat tip "{tip}"')
+        if 'grupa' in q and not (isinstance(q['grupa'], str) and ID.match(q['grupa'])):
+            greske.append(f'{m}: "grupa" mora biti ASCII malim slovima sa crticama')
         tekst = ' '.join(str(x) for x in [q.get('pitanje'), q.get('objasnjenje')] + list(q.get('ponudjeno') or []) + list(q.get('prihvaceno') or []))
         if not strani_jezik and LATINICA.search(tekst):
             upozorenja.append(f'{m}: ima latiničnih slova (sve treba da bude ćirilicom)')

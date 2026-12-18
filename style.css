@@ -281,6 +281,56 @@ main { max-width: 860px; margin: 0 auto; padding: 8px 20px calc(48px + env(safe-
 .panel .dugme.priznaj { background: #fff; color: #9b1c22; box-shadow: 0 6px 0 #ffc9cc; margin-top: 12px; }
 .razmak-za-panel { height: 260px; }
 
+.dugme.zeleno { background: var(--zelena); box-shadow: 0 6px 0 var(--zelena-tamna); }
+.dva-dugmeta { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.dva-dugmeta .dugme + .dugme { margin-top: 0; }
+
+/* ---------- dnevno ponavljanje ---------- */
+.dnevno {
+  display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 22px; padding: 18px 20px;
+  border: 0; cursor: pointer; text-align: left; color: #fff; border-radius: var(--r);
+  background: linear-gradient(120deg, #ff8a3d, #ff5a8a);
+  box-shadow: 0 6px 0 #d9466f, 0 14px 28px rgba(255, 90, 138, .25);
+  transition: transform .1s, box-shadow .1s;
+}
+.dnevno:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 #d9466f; }
+.dnevno .ikona {
+  width: 58px; height: 58px; flex: none; border-radius: 18px; display: grid; place-items: center; font-size: 1.9em;
+  background: rgba(255, 255, 255, .25);
+}
+.dnevno .tekst { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.dnevno .tekst b { font-size: 1.15em; font-weight: 900; }
+.dnevno .tekst span { font-size: .85em; font-weight: 700; opacity: .92; }
+.dnevno .niz-dana { font-weight: 900; background: rgba(255, 255, 255, .25); padding: 8px 12px; border-radius: 99px; white-space: nowrap; }
+.dnevno.gotovo { background: linear-gradient(120deg, #2bb673, #14a3a3); box-shadow: 0 6px 0 #1a8a6a, 0 14px 28px rgba(43, 182, 115, .22); }
+.dnevno:disabled { background: #fff; color: var(--siva); box-shadow: 0 5px 0 var(--linija); cursor: default; }
+.dnevno:disabled .ikona { background: #f0eef7; filter: grayscale(1); opacity: .6; }
+.niz-poruka { font-weight: 900; color: #ff8a3d; font-size: 1.2em; margin: -14px 0 22px; }
+
+/* ---------- kartice za učenje ---------- */
+.kartica { perspective: 1400px; cursor: pointer; outline: none; }
+.kartica-unutra {
+  display: grid; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3, 1.2, .5, 1);
+}
+.kartica.okrenuta .kartica-unutra { transform: rotateY(180deg); }
+.lice, .nalicje {
+  grid-area: 1 / 1; min-height: 320px; padding: 28px 26px; border-radius: 28px;
+  display: flex; flex-direction: column; justify-content: center; gap: 14px;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  box-shadow: 0 6px 0 var(--linija), 0 16px 34px rgba(40, 30, 90, .08);
+}
+.lice { background: #fff; }
+.nalicje { transform: rotateY(180deg); background: var(--boja-svetla); box-shadow: 0 6px 0 var(--boja), 0 16px 34px rgba(40, 30, 90, .08); }
+.lice .tip-pitanja, .nalicje .tip-pitanja { align-self: flex-start; }
+.nalicje .tip-pitanja { background: #fff; }
+.kartica-tekst { font-size: 1.4em; font-weight: 800; line-height: 1.3; margin: 0; }
+.kartica-odgovor { font-size: 1.8em; font-weight: 900; line-height: 1.2; margin: 0; color: var(--boja-tamna); }
+.kartica-objasnjenje { margin: 0; font-weight: 600; line-height: 1.4; }
+.kartica .lekcija-ime { margin-top: 0; }
+.ispod-kartice { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 58px; margin: 20px 0; }
+.savet { color: var(--siva); font-weight: 700; margin: 0; text-align: center; }
+.veliki-emoji { font-size: 4.5em; margin-top: 20px; animation: pojava .6s cubic-bezier(.3, 1.5, .5, 1); }
+
 /* ---------- rezultat ---------- */
 .rezultat { text-align: center; padding-top: 10px; }
 .prsten {

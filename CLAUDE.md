@@ -37,11 +37,16 @@ strane reči i skraćenice proveri). Broj ispred naziva lekcije određuje redosl
    posle zabeleženog `modifiedTime`. Spisak nađenih novih/izmenjenih lekcija pokaži pre obrade.
 3. Preuzmi skenove (`download_file_content`) u scratchpad (nikad u projekat) i pročitaj ih kao slike, redom po imenu.
    Za PDF: `read_file_content` daje samo prvih 80 strana.
-4. Napravi pitanja **isključivo iz sadržaja skeniranih stranica** (ništa izmišljeno van lekcije):
-   - **2. razred:** 10–12 pitanja; kratke, jasne rečenice; ~40% ABC (3 ponuđena), ~40% tačno/netačno,
+4. Napravi **fond pitanja** **isključivo iz sadržaja skeniranih stranica** (ništa izmišljeno van lekcije).
+   Kviz iz fonda svaki put izvlači 10 ili 20 pitanja (`izaberiPitanja` u `logika.js`: prednost imaju pogrešna,
+   neviđena i davno viđena; tipovi u istom odnosu kao u fondu), pa veći fond znači više raznolikosti:
+   - **2. razred:** 20–25 pitanja; kratke, jasne rečenice; ~40% ABC (3 ponuđena), ~40% tačno/netačno,
      ~20% upis sa odgovorom od 1–2 reči. Bez trik-pitanja i dvostrukih negacija.
-   - **5. razred:** 15–20 pitanja; pojmovi, godine, ličnosti, uzroci i posledice, poređenja;
+   - **5. razred:** 35–40 pitanja; pojmovi, godine, ličnosti, uzroci i posledice, poređenja;
      ~45% ABC (4 ponuđena), ~25% tačno/netačno, ~30% upis.
+   - Pokrij celu lekciju ravnomerno (i okvire „Сазнај више", rukom pisane beleške), bez sitničavih pitanja.
+   - Ako dva pitanja proveravaju isti podatak ili jedno odaje odgovor na drugo (npr. u objašnjenju),
+     daj im isto polje `"grupa"` (ASCII, npr. `"dorci"`): u kviz ulazi najviše jedno, a u kartice samo prvo.
    - Pitanje mora da ima smisla samo za sebe (bez „na slici", „u tekstu iznad").
    - Kod **upisa**: odgovor koji se jednoznačno proverava. U `prihvaceno` stavi sve razumne varijante
      (jednina/množina, ijekavski oblik, sinonim iz udžbenika, broj kao cifra). Prvi element je „glavni" odgovor.
@@ -70,6 +75,13 @@ ukloni ih iz `index.json` i sa diska kad stignu prave lekcije za taj profil.
   ]}
 ```
 `id` pitanja se **ne menja** kad se lekcija ponovo obrađuje, ako je pitanje isto (napredak deteta je vezan za njega).
+Pitanja se prikazuju i kao **kartice za učenje** (pitanje → odgovor + `objasnjenje`), pa pitanje i
+objašnjenje moraju da imaju smisla i bez ponuđenih odgovora.
+
+## Napredak (localStorage, ključ `skolica:<profil>`)
+`lekcije` (najbolji rezultat po lekciji), `pogresna` (ključevi `predmet/lekcija/qid`), `pitanja`
+(`{v: koliko puta viđeno, d: dan}` — za izbor pitanja), `dnevno` (`{dan, niz}` — dnevno ponavljanje
+iz već rađenih lekcija, svih predmeta: 5 pitanja za 2. razred, 8 za 5.).
 
 ## Pravila
 - Skenovi i slike iz udžbenika **ne ulaze u repozitorijum** (javan je; autorska prava). Samo tekst pitanja.
