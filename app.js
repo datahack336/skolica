@@ -191,7 +191,20 @@ function radjeneLekcije(n) {
 function odgovorNaKartici(q) {
   if (q.tip === 'abc') return q.ponudjeno[q.tacno];
   if (q.tip === 'tn') return q.tacno ? '👍 Тачно' : '👎 Нетачно';
+  if (q.tip === 'vise') return q.tacni.map((i) => q.ponudjeno[i]).join(', ');
+  if (q.tip === 'redosled') return q.stavke.map((s, i) => `${i + 1}. ${s}`).join('\n');
+  if (q.tip === 'praznine') return parsirajPraznine(q.tekst).map((d) => d.tekst || d.odgovor).join('');
+  if (q.tip === 'greska') return parsirajGresku(q.tekst).map((r) => (r.greska ? r.ispravno : r.razmak ? ' ' : r.rec || r.znak)).join('');
   return q.prihvaceno[0];
+}
+
+// lice kartice: za tipove kojima pitanje nije dovoljno, dodaj rečenicu/stavke
+function dodatakKartice(q) {
+  if (q.tip === 'praznine') return parsirajPraznine(q.tekst).map((d) => d.tekst || '_____').join('');
+  if (q.tip === 'greska') return parsirajGresku(q.tekst).map((r) => (r.razmak ? ' ' : r.rec || r.znak)).join('');
+  if (q.tip === 'redosled') return promesajDrugacije(q.stavke).join(', ');
+  if (q.tip === 'vise') return q.ponudjeno.join(', ');
+  return null;
 }
 
 function savladano(n, pr) {
@@ -454,7 +467,11 @@ function zapocniKviz(skup, opcije) {
     return;
   }
   for (const q of skup) {
-    if (q.tip === 'abc') q.redosled = promesaj(q.ponudjeno.map((_, i) => i));
+    if (q.tip === 'abc' || q.tip === 'vise') q.redosled = promesaj(q.ponudjeno.map((_, i) => i));
+    if (q.tip === 'redosled') q.izmesano = promesajDrugacije(q.stavke);
+    if (q.tip === 'praznine') {
+      q.izmesano = promesaj(parsirajPraznine(q.tekst).filter((d) => d.odgovor).map((d) => d.odgovor).concat(q.visak || []));
+    }
   }
   stanje.kviz = Object.assign({ pitanja: skup, i: 0, odgovori: [], niz: 0, ponavljanje: false, dnevno: false, izDnevnog: false }, opcije);
   if (trenutni === ekranKviz || trenutni === ekranRezultat || trenutni === ekranKartice) { trenutni = ekranKviz; ekranKviz(); }
@@ -494,7 +511,7 @@ function ekranKartice() {
   }
   const q = s.spil[0];
   const ukupno = s.sve.length;
-  const tipNaziv = q.tip === 'tn' ? 'Тачно или нетачно?' : 'Питање';
+  const tipNaziv = ['tn', 'vise', 'redosled', 'praznine', 'greska'].includes(q.tip) ? TIP_NAZIV[q.tip] : 'Питање';
 
   const savet = el('p', { class: 'savet' }, '👆 Размисли, па додирни картицу');
   const dugmad = el('div', { class: 'dva-dugmeta' },
@@ -520,11 +537,11 @@ function ekranKartice() {
   el('div', { class: 'kartica-unutra' },
     el('div', { class: 'lice' },
       el('span', { class: 'tip-pitanja' }, tipNaziv),
-      el('p', { class: 'kartica-tekst' }, q.pitanje),
+      el('p', { class: 'kartica-tekst' }, q.pitanje, dodatakKartice(q) && el('span', { class: 'kartica-dodatak' }, dodatakKartice(q))),
       el('span', { class: 'lekcija-ime' }, '📄 ' + q.lekcijaNaziv)),
     el('div', { class: 'nalicje' },
       el('span', { class: 'tip-pitanja' }, 'Одговор'),
-      el('p', { class: 'kartica-odgovor' }, odgovorNaKartici(q)),
+      el('p', { class: 'kartica-odgovor' + (odgovorNaKartici(q).length > 40 ? ' dugacak' : '') }, odgovorNaKartici(q)),
       q.objasnjenje && el('p', { class: 'kartica-objasnjenje' }, q.objasnjenje))));
   dugmad.hidden = true;
 
@@ -543,7 +560,11 @@ function ekranKartice() {
   $desno.textContent = `${s.znam}/${ukupno}`;
 }
 
-const TIP_NAZIV = { abc: 'Заокружи тачан одговор', tn: 'Тачно или нетачно?', upis: 'Упиши одговор' };
+const TIP_NAZIV = {
+  abc: 'Заокружи тачан одговор', tn: 'Тачно или нетачно?', upis: 'Упиши одговор',
+  vise: 'Изабери све тачне одговоре', redosled: 'Поређај правилним редом',
+  praznine: 'Допуни празнине', greska: 'Пронађи грешку',
+};
 
 function ekranKviz() {
   const k = stanje.kviz;
@@ -618,6 +639,153 @@ function ekranKviz() {
     o.emoji && el('span', { class: 'emoji' }, o.emoji),
     el('span', {}, o.tekst)));
     odgovorEl = el('div', { class: 'odgovori' + (q.tip === 'tn' ? ' dva' : '') }, dugmad);
+  } else if (q.tip === 'vise') {
+    // više tačnih: dete označi sve za koje misli da su tačni, pa "Провери"
+    const izabrano = new Set();
+    const proveri = el('button', { class: 'dugme', disabled: true }, 'Провери');
+    const redosledV = q.redosled || q.ponudjeno.map((_, i) => i);
+    tekstZaCitanje += '. ' + redosledV.map((i) => q.ponudjeno[i]).join('. ');
+    const dugmad = redosledV.map((orig) => el('button', {
+      class: 'odgovor visestruki',
+      onclick: (e) => {
+        if (odgovoreno) return;
+        izabrano.has(orig) ? izabrano.delete(orig) : izabrano.add(orig);
+        e.currentTarget.classList.toggle('oznaceno', izabrano.has(orig));
+        proveri.disabled = izabrano.size === 0;
+      },
+    }, el('span', { class: 'polje-kvacice' }), el('span', {}, q.ponudjeno[orig])));
+    proveri.addEventListener('click', () => {
+      if (odgovoreno) return;
+      const t = istiSkup([...izabrano], q.tacni);
+      dugmad.forEach((b, poz) => {
+        const orig = redosledV[poz];
+        b.disabled = true;
+        b.classList.remove('oznaceno');
+        const tacan = q.tacni.includes(orig);
+        const oznacen = izabrano.has(orig);
+        b.classList.add(tacan && oznacen ? 'tacan' : tacan ? 'propusteno' : oznacen ? 'pogresan' : 'ugaseno');
+      });
+      proveri.hidden = true;
+      zabelezi(t);
+      tacnoOdgovoreno(t);
+      prikaziPanel(t, !t && el('div', {}, 'Тачни одговори: ', el('b', {}, q.tacni.map((i) => q.ponudjeno[i]).join(', '))));
+    });
+    odgovorEl = el('div', {}, el('div', { class: 'odgovori' }, dugmad), el('div', { class: 'razmak-dugme' }, proveri));
+  } else if (q.tip === 'redosled') {
+    // slaganje redosleda dodirom: stavka iz banke ide na kraj spiska, dodir u spisku je vraća
+    const banka = q.izmesano || promesajDrugacije(q.stavke);
+    const slozeno = [];
+    const lista = el('ol', { class: 'redosled-lista' });
+    const bankaEl = el('div', { class: 'banka' });
+    const proveri = el('button', { class: 'dugme', disabled: true }, 'Провери');
+    tekstZaCitanje += '. ' + banka.join('. ');
+    const crtaj = () => {
+      lista.replaceChildren(...q.stavke.map((_, i) => {
+        const s = slozeno[i];
+        return el('li', { class: s ? 'puno' : 'slobodno' },
+          el('span', { class: 'broj' }, i + 1),
+          s ? el('button', {
+            class: 'stavka', disabled: odgovoreno,
+            onclick: () => { if (odgovoreno) return; slozeno.splice(i, 1); crtaj(); },
+          }, s) : el('span', { class: 'mesto' }, i === slozeno.length ? 'Додирни ставку испод' : ''));
+      }));
+      bankaEl.replaceChildren(...banka.filter((s) => !slozeno.includes(s)).map((s) => el('button', {
+        class: 'stavka', onclick: () => { if (odgovoreno) return; slozeno.push(s); crtaj(); },
+      }, s)));
+      bankaEl.hidden = slozeno.length === q.stavke.length;
+      proveri.disabled = slozeno.length !== q.stavke.length;
+    };
+    proveri.addEventListener('click', () => {
+      if (odgovoreno) return;
+      const t = istiNiz(slozeno, q.stavke);
+      odgovoreno = true;
+      crtaj();
+      lista.querySelectorAll('li').forEach((li, i) => li.classList.add(slozeno[i] === q.stavke[i] ? 'tacan' : 'pogresan'));
+      proveri.hidden = true;
+      zabelezi(t);
+      tacnoOdgovoreno(t);
+      prikaziPanel(t, !t && el('div', {}, 'Тачан редослед:', el('ol', { class: 'tacan-redosled' }, q.stavke.map((s) => el('li', {}, s)))));
+    });
+    crtaj();
+    odgovorEl = el('div', {}, lista, bankaEl, el('div', { class: 'razmak-dugme' }, proveri));
+  } else if (q.tip === 'praznine') {
+    // dopuni praznine rečima iz ponude: dodir na reč popunjava prvu praznu, dodir na prazninu je prazni
+    const delovi = parsirajPraznine(q.tekst);
+    const odgovori = delovi.filter((d) => d.odgovor).map((d) => d.odgovor);
+    const reci = q.izmesano || promesaj(odgovori.concat(q.visak || []));
+    const popuna = odgovori.map(() => null); // indeks reči iz ponude
+    const recenica = el('p', { class: 'recenica' });
+    const bankaEl = el('div', { class: 'banka' });
+    const proveri = el('button', { class: 'dugme', disabled: true }, 'Провери');
+    tekstZaCitanje += '. ' + delovi.map((d) => d.tekst || ' ... ').join('');
+    const crtaj = () => {
+      let b = 0;
+      recenica.replaceChildren(...delovi.map((d) => {
+        if (d.tekst) return document.createTextNode(d.tekst);
+        const i = b++;
+        const r = popuna[i];
+        return el('button', {
+          class: 'praznina' + (r == null ? '' : ' puna'), disabled: odgovoreno,
+          onclick: () => { if (odgovoreno) return; popuna[i] = null; crtaj(); },
+        }, r == null ? ' ' : reci[r]);
+      }));
+      bankaEl.replaceChildren(...reci.map((r, idx) => el('button', {
+        class: 'stavka rec-ponuda', disabled: popuna.includes(idx) || odgovoreno,
+        onclick: () => {
+          const prvo = popuna.indexOf(null);
+          if (odgovoreno || prvo < 0) return;
+          popuna[prvo] = idx;
+          crtaj();
+        },
+      }, r)));
+      proveri.disabled = popuna.includes(null);
+    };
+    proveri.addEventListener('click', () => {
+      if (odgovoreno) return;
+      const tacne = popuna.map((r, i) => normalizuj(reci[r]) === normalizuj(odgovori[i]));
+      const t = tacne.every(Boolean);
+      odgovoreno = true;
+      crtaj();
+      recenica.querySelectorAll('.praznina').forEach((p, i) => p.classList.add(tacne[i] ? 'tacan' : 'pogresan'));
+      bankaEl.hidden = true;
+      proveri.hidden = true;
+      zabelezi(t);
+      tacnoOdgovoreno(t);
+      prikaziPanel(t, !t && el('div', {}, 'Тачно је: ',
+        delovi.map((d) => (d.tekst ? d.tekst : el('b', {}, d.odgovor)))));
+    });
+    crtaj();
+    odgovorEl = el('div', {}, recenica, bankaEl, el('div', { class: 'razmak-dugme' }, proveri));
+  } else if (q.tip === 'greska') {
+    // pronađi grešku: dodir na reč; tačno ako je dodirnuta pogrešna reč
+    const reci = parsirajGresku(q.tekst);
+    tekstZaCitanje += '. ' + reci.map((r) => r.rec || r.znak || ' ').join('');
+    const greska = reci.find((r) => r.greska);
+    const dugmad = [];
+    const recenica = el('p', { class: 'recenica greska-recenica' }, reci.map((r) => {
+      if (r.razmak) return document.createTextNode(' ');
+      if (r.znak) return document.createTextNode(r.znak);
+      const b = el('button', {
+        class: 'rec',
+        onclick: () => {
+          if (odgovoreno) return;
+          const t = !!r.greska;
+          dugmad.forEach((x) => { x.disabled = true; });
+          b.classList.add(t ? 'pogodjena' : 'promasena');
+          greskaEl.classList.add('otkrivena');
+          greskaEl.after(el('span', { class: 'ispravka' }, ' ' + greska.ispravno));
+          zabelezi(t);
+          tacnoOdgovoreno(t);
+          prikaziPanel(t, el('div', {}, 'Тачно је: ',
+            reci.map((x) => (x.greska ? el('b', {}, x.ispravno) : x.razmak ? ' ' : x.rec || x.znak))));
+        },
+      }, r.rec);
+      dugmad.push(b);
+      if (r.greska) b.dataset.greska = '1';
+      return b;
+    }));
+    const greskaEl = dugmad.find((b) => b.dataset.greska);
+    odgovorEl = recenica;
   } else if (q.tip === 'upis') {
     const unos = el('input', {
       class: 'upis', type: 'text', placeholder: 'Овде упиши одговор…',

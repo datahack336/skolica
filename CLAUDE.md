@@ -40,10 +40,15 @@ strane reči i skraćenice proveri). Broj ispred naziva lekcije određuje redosl
 4. Napravi **fond pitanja** **isključivo iz sadržaja skeniranih stranica** (ništa izmišljeno van lekcije).
    Kviz iz fonda svaki put izvlači 10 ili 20 pitanja (`izaberiPitanja` u `logika.js`: prednost imaju pogrešna,
    neviđena i davno viđena; tipovi u istom odnosu kao u fondu), pa veći fond znači više raznolikosti:
-   - **2. razred:** 20–25 pitanja; kratke, jasne rečenice; ~40% ABC (3 ponuđena), ~40% tačno/netačno,
-     ~20% upis sa odgovorom od 1–2 reči. Bez trik-pitanja i dvostrukih negacija.
-   - **5. razred:** 35–40 pitanja; pojmovi, godine, ličnosti, uzroci i posledice, poređenja;
-     ~45% ABC (4 ponuđena), ~25% tačno/netačno, ~30% upis.
+   - **2. razred:** 20–25 pitanja; kratke, jasne rečenice; ~35% ABC (3 ponuđena), ~35% tačno/netačno,
+     ~15% upis sa odgovorom od 1–2 reči, ~15% novih tipova (redosled od 3 stavke, praznine sa 1 rečju,
+     pronađi grešku). Bez trik-pitanja i dvostrukih negacija; bez „više tačnih".
+   - **5. razred:** 40–50 pitanja; pojmovi, godine, ličnosti, uzroci i posledice, poređenja;
+     ~35% ABC (4 ponuđena), ~20% tačno/netačno, ~25% upis, ~20% novih tipova (svaki od 4 bar 2 puta).
+   - **Redosled:** hronologija, tok događaja, koraci procesa (3–5 stavki, kratke, bez godina koje odaju odgovor).
+   - **Više tačnih:** 4–5 ponuđenih, 2–3 tačna; netačni su uverljivi.
+   - **Praznine:** rečenica iz udžbenika sa 1–3 praznine + isto toliko uverljivih reči viška (isti oblik/padež).
+   - **Pronađi grešku:** tačna rečenica iz udžbenika u kojoj je tačno jedan podatak zamenjen pogrešnim.
    - Pokrij celu lekciju ravnomerno (i okvire „Сазнај више", rukom pisane beleške), bez sitničavih pitanja.
    - Ako dva pitanja proveravaju isti podatak ili jedno odaje odgovor na drugo (npr. u objašnjenju),
      daj im isto polje `"grupa"` (ASCII, npr. `"dorci"`): u kviz ulazi najviše jedno, a u kartice samo prvo.
@@ -71,9 +76,14 @@ ukloni ih iz `index.json` i sa diska kad stignu prave lekcije za taj profil.
   "pitanja": [
     {"id":"q1","tip":"abc","pitanje":"…","ponudjeno":["…","…","…"],"tacno":1,"objasnjenje":"…"},
     {"id":"q2","tip":"tn","pitanje":"…","tacno":true,"objasnjenje":"…"},
-    {"id":"q3","tip":"upis","pitanje":"…","prihvaceno":["корен","корјен"],"objasnjenje":"…"}
+    {"id":"q3","tip":"upis","pitanje":"…","prihvaceno":["корен","корјен"],"objasnjenje":"…"},
+    {"id":"q4","tip":"vise","pitanje":"…","ponudjeno":["…","…","…","…"],"tacni":[0,2],"objasnjenje":"…"},
+    {"id":"q5","tip":"redosled","pitanje":"Поређај …","stavke":["прво","друго","треће"],"objasnjenje":"…"},
+    {"id":"q6","tip":"praznine","pitanje":"Допуни реченицу.","tekst":"Биљка воду упија {кореном}.","visak":["листом"],"objasnjenje":"…"},
+    {"id":"q7","tip":"greska","pitanje":"Пронађи грешку у реченици.","tekst":"Лист је {браон|зелен}.","objasnjenje":"…"}
   ]}
 ```
+`stavke` su u tačnom redosledu (aplikacija ih meša); u `tekst` praznina je `{реч}`, a greška `{погрешно|тачно}`.
 `id` pitanja se **ne menja** kad se lekcija ponovo obrađuje, ako je pitanje isto (napredak deteta je vezan za njega).
 Pitanja se prikazuju i kao **kartice za učenje** (pitanje → odgovor + `objasnjenje`), pa pitanje i
 objašnjenje moraju da imaju smisla i bez ponuđenih odgovora.

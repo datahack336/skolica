@@ -87,6 +87,55 @@ function promesaj(niz) {
   return a;
 }
 
+// ---- novi tipovi pitanja ----
+
+// "Допуни празнине": "Град {Кносос} је на {Криту}." -> [{tekst}, {odgovor}, …]
+function parsirajPraznine(tekst) {
+  const delovi = [];
+  const re = /\{([^}]+)\}/g;
+  let i = 0;
+  let m;
+  while ((m = re.exec(tekst))) {
+    if (m.index > i) delovi.push({ tekst: tekst.slice(i, m.index) });
+    delovi.push({ odgovor: m[1] });
+    i = re.lastIndex;
+  }
+  if (i < tekst.length) delovi.push({ tekst: tekst.slice(i) });
+  return delovi;
+}
+
+// "Пронађи грешку": "Крит су освојили {Дорци|Ахајци}." -> reči za dodir; greška je jedna "reč" (može više reči)
+function parsirajGresku(tekst) {
+  const reci = [];
+  for (const deo of tekst.split(/(\{[^}]*\})/)) {
+    if (!deo) continue;
+    const m = deo.match(/^\{([^|}]*)\|([^}]*)\}$/);
+    if (m) { reci.push({ rec: m[1], ispravno: m[2], greska: true }); continue; }
+    for (const r of deo.split(/(\s+)/)) {
+      if (!r) continue;
+      if (/^\s+$/.test(r)) reci.push({ razmak: true });
+      else if (/^[.,;:!?…“”„")]+$/.test(r) && reci.length) reci.push({ znak: r }); // interpunkcija posle greške
+      else reci.push({ rec: r });
+    }
+  }
+  return reci;
+}
+
+function istiNiz(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
+function istiSkup(a, b) {
+  const x = [...new Set(a)].sort();
+  const y = [...new Set(b)].sort();
+  return istiNiz(x, y);
+}
+
+// promešaj, ali tako da ne ostane tačan redosled (ako ima bar 2 stavke)
+function promesajDrugacije(niz) {
+  if (niz.length < 2) return niz.slice();
+  let a;
+  do { a = promesaj(niz); } while (istiNiz(a, niz));
+  return a;
+}
+
 // Redni broj današnjeg dana (po lokalnom vremenu) — za "kad je pitanje poslednji put viđeno".
 function danasnjiDan(sada) {
   const d = sada || new Date();
@@ -154,5 +203,6 @@ function izaberiPitanja(pitanja, broj, statistika, danas, rnd) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { uCirilicu, normalizuj, bezKvacica, levenstajn, proveriUpis, promesaj, danasnjiDan, tezinaPitanja, izaberiPitanja };
+  module.exports = { uCirilicu, normalizuj, bezKvacica, levenstajn, proveriUpis, promesaj, danasnjiDan, tezinaPitanja, izaberiPitanja,
+    parsirajPraznine, parsirajGresku, istiNiz, istiSkup, promesajDrugacije };
 }

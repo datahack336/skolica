@@ -73,6 +73,20 @@
   const maloFond = [{ kljuc: 'a', tip: 'tn', grupa: 'g' }, { kljuc: 'b', tip: 'tn', grupa: 'g' }, { kljuc: 'c', tip: 'tn' }];
   ocekuj('izbor: grupa popušta kad nema dovoljno', izaberiPitanja(maloFond, 2, {}, 1, rnd).length, 2);
 
+  // ---- novi tipovi ----
+  ocekuj('praznine', parsirajPraznine('По {Миносу} зове се {минојска}.'),
+    [{ tekst: 'По ' }, { odgovor: 'Миносу' }, { tekst: ' зове се ' }, { odgovor: 'минојска' }, { tekst: '.' }]);
+  ocekuj('praznine na početku', parsirajPraznine('{Кносос} је град.')[0], { odgovor: 'Кносос' });
+  const gr = parsirajGresku('Микену је открио {Еванс Артур|Хајнрих Шлиман}.');
+  ocekuj('greška: reči', gr.filter((r) => r.rec).map((r) => r.rec), ['Микену', 'је', 'открио', 'Еванс Артур']);
+  ocekuj('greška: označena', gr.find((r) => r.greska), { rec: 'Еванс Артур', ispravno: 'Хајнрих Шлиман', greska: true });
+  ocekuj('greška: tačka posle', gr[gr.length - 1], { znak: '.' });
+  ocekuj('isti niz', [istiNiz([1, 2], [1, 2]), istiNiz([2, 1], [1, 2])], [true, false]);
+  ocekuj('isti skup', [istiSkup([2, 0], [0, 2]), istiSkup([0], [0, 2]), istiSkup([0, 1], [0, 2])], [true, false, false]);
+  let uvekDrugacije = true;
+  for (let p = 0; p < 50; p++) if (istiNiz(promesajDrugacije(['а', 'б', 'в']), ['а', 'б', 'в'])) uvekDrugacije = false;
+  ocekuj('promešaj drugačije', uvekDrugacije, true);
+
   ocekuj('težina: neviđeno', tezinaPitanja(undefined, 10), 3);
   ocekuj('težina: pogrešno', tezinaPitanja({ videno: 1, pogresno: true, dan: 10 }, 10), 5);
   ocekuj('težina: danas viđeno', tezinaPitanja({ videno: 1, dan: 10 }, 10), 0.5);

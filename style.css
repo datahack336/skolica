@@ -351,3 +351,75 @@ main { max-width: 980px; margin: 0 auto; padding: 16px 24px calc(48px + env(safe
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- novi tipovi: više tačnih, redosled, praznine, greška ---------- */
+.kartica-tekst, .kartica-odgovor { white-space: pre-line; }
+.razmak-dugme { margin-top: 18px; }
+
+.odgovor.visestruki .polje-kvacice {
+  width: 26px; height: 26px; flex: none; border-radius: 7px; border: 1.5px solid #b0b0b0;
+  display: grid; place-items: center; color: #fff; font-size: .8em; font-weight: 800;
+}
+.odgovor.visestruki.oznaceno { border-color: var(--tekst); box-shadow: 0 0 0 1px var(--tekst); }
+.odgovor.visestruki.oznaceno .polje-kvacice { background: var(--tekst); border-color: var(--tekst); }
+.odgovor.visestruki.oznaceno .polje-kvacice::after,
+.odgovor.visestruki.tacan .polje-kvacice::after { content: "✓"; }
+.odgovor.visestruki.pogresan .polje-kvacice::after { content: "✕"; }
+.odgovor.visestruki.tacan .polje-kvacice { background: var(--zelena); border-color: var(--zelena); }
+.odgovor.visestruki.pogresan .polje-kvacice { background: var(--crvena); border-color: var(--crvena); }
+.odgovor.propusteno { border: 1.5px dashed var(--zelena); background: #fff; }
+.odgovor.propusteno::after { content: "пропуштено"; margin-left: auto; font-size: .75em; color: var(--zelena); font-weight: 700; }
+
+.banka { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.stavka {
+  cursor: pointer; font: inherit; font-weight: 600; font-size: .98em; text-align: left;
+  min-height: 52px; padding: 10px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--linija);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .05); transition: transform .1s, border-color .15s, opacity .15s;
+}
+.stavka:active:not(:disabled) { transform: scale(.97); }
+@media (hover: hover) { .stavka:hover:not(:disabled) { border-color: var(--tekst); } }
+.stavka:disabled { opacity: .3; cursor: default; box-shadow: none; }
+
+.redosled-lista { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.redosled-lista li { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.redosled-lista .broj {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: var(--povrsina); color: var(--siva); font-weight: 700; font-size: .9em;
+}
+.redosled-lista li.puno .broj { background: var(--tekst); color: #fff; }
+.redosled-lista .stavka { flex: 1; }
+.redosled-lista .stavka:disabled { opacity: 1; }
+.redosled-lista .mesto {
+  flex: 1; min-height: 52px; border-radius: 14px; border: 1.5px dashed var(--linija);
+  display: flex; align-items: center; padding: 0 16px; color: #a0a0a0; font-size: .9em;
+}
+.redosled-lista li.tacan .stavka { border-color: var(--zelena); background: var(--zelena-svetla); }
+.redosled-lista li.tacan .broj { background: var(--zelena); }
+.redosled-lista li.pogresan .stavka { border-color: var(--crvena); background: var(--crvena-svetla); }
+.redosled-lista li.pogresan .broj { background: var(--crvena); }
+.tacan-redosled { margin: 6px 0 0; padding-left: 1.4em; }
+.tacan-redosled li { font-weight: 700; }
+
+.recenica { font-size: 1.3em; font-weight: 600; line-height: 2.3; margin: 22px 0 0; }
+.praznina {
+  display: inline-block; min-width: 120px; min-height: 44px; vertical-align: middle; margin: 0 1px; padding: 4px 14px;
+  font: inherit; font-weight: 700; line-height: 1.3; cursor: pointer; text-align: center;
+  border: 0; border-bottom: 2.5px dashed #b0b0b0; border-radius: 10px 10px 0 0; background: var(--povrsina);
+}
+.praznina.puna { background: var(--boja-svetla); border-bottom: 2.5px solid var(--boja); color: var(--tekst); }
+.praznina:disabled { cursor: default; }
+.praznina.tacan { background: var(--zelena-svetla); border-bottom-color: var(--zelena); }
+.praznina.pogresan { background: var(--crvena-svetla); border-bottom-color: var(--crvena); text-decoration: line-through; }
+
+.greska-recenica .rec {
+  font: inherit; font-weight: 600; cursor: pointer; padding: 2px 6px; margin: 0 -2px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--tekst); transition: background .15s;
+}
+@media (hover: hover) { .greska-recenica .rec:hover:not(:disabled) { background: var(--povrsina); } }
+.greska-recenica .rec:active:not(:disabled) { background: var(--linija-svetla); }
+.greska-recenica .rec:disabled { cursor: default; }
+.greska-recenica .rec.otkrivena { color: var(--crvena); text-decoration: line-through; text-decoration-thickness: 2px; background: var(--crvena-svetla); }
+.greska-recenica .rec.promasena { background: var(--povrsina); outline: 1.5px solid #b0b0b0; }
+.greska-recenica .ispravka { color: var(--zelena); font-weight: 800; }
+.kartica-dodatak { display: block; margin-top: 14px; font-size: .68em; font-weight: 500; color: var(--siva); line-height: 1.5; letter-spacing: 0; }
+.kartica-odgovor.dugacak { font-size: 1.35em; line-height: 1.4; }

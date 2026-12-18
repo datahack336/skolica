@@ -1,6 +1,6 @@
 // Prvo mreža, pa keš: kad ima interneta dete uvek dobija najnovija pitanja,
 // a kad nema, radi ono što je ranije skinuto.
-const KES = 'skolica-v5';
+const KES = 'skolica-v6';
 const OSNOVA = [
   './', 'index.html', 'style.css', 'logika.js', 'app.js',
   'manifest.webmanifest', 'ikonice/ikonica-180.png', 'ikonice/ikonica-512.png', 'data/index.json',

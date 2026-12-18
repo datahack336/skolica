@@ -49,11 +49,37 @@ def proveri_lekciju(putanja, lek, strani_jezik=False):
             p = q.get('prihvaceno')
             if not isinstance(p, list) or not p or not all(str(x).strip() for x in p):
                 greske.append(f'{m}: "prihvaceno" mora biti neprazna lista')
+        elif tip == 'vise':
+            p, t = q.get('ponudjeno'), q.get('tacni')
+            if not isinstance(p, list) or not 3 <= len(p) <= 7 or len(set(p)) != len(p):
+                greske.append(f'{m}: "ponudjeno" mora imati 3–7 različitih odgovora')
+            elif not isinstance(t, list) or not t or len(set(t)) != len(t) or not all(isinstance(i, int) and not isinstance(i, bool) and 0 <= i < len(p) for i in t):
+                greske.append(f'{m}: "tacni" mora biti lista indeksa u "ponudjeno"')
+            elif len(t) == len(p):
+                greske.append(f'{m}: bar jedan ponuđeni odgovor mora biti netačan')
+        elif tip == 'redosled':
+            st = q.get('stavke')
+            if not isinstance(st, list) or not 3 <= len(st) <= 7 or len(set(st)) != len(st) or not all(str(x).strip() for x in st):
+                greske.append(f'{m}: "stavke" mora imati 3–7 različitih stavki (u tačnom redosledu)')
+        elif tip == 'praznine':
+            tekst = q.get('tekst', '')
+            odg = re.findall(r'\{([^}]+)\}', tekst)
+            if not odg or '{' in re.sub(r'\{[^}]+\}', '', tekst) or '}' in re.sub(r'\{[^}]+\}', '', tekst):
+                greske.append(f'{m}: "tekst" mora imati bar jednu prazninu {{реч}}')
+            elif not isinstance(q.get('visak', []), list) or set(q.get('visak', [])) & set(odg):
+                greske.append(f'{m}: "visak" mora biti lista reči koje nisu tačni odgovori')
+        elif tip == 'greska':
+            tekst = q.get('tekst', '')
+            g = re.findall(r'\{([^|}]+)\|([^}]+)\}', tekst)
+            if len(g) != 1 or tekst.count('{') != 1:
+                greske.append(f'{m}: "tekst" mora imati tačno jednu grešku {{погрешно|тачно}}')
+            elif g[0][0].strip() == g[0][1].strip():
+                greske.append(f'{m}: pogrešno i tačno moraju da se razlikuju')
         else:
             greske.append(f'{m}: nepoznat tip "{tip}"')
         if 'grupa' in q and not (isinstance(q['grupa'], str) and ID.match(q['grupa'])):
             greske.append(f'{m}: "grupa" mora biti ASCII malim slovima sa crticama')
-        tekst = ' '.join(str(x) for x in [q.get('pitanje'), q.get('objasnjenje')] + list(q.get('ponudjeno') or []) + list(q.get('prihvaceno') or []))
+        tekst = ' '.join(str(x) for x in [q.get('pitanje') or '', q.get('objasnjenje') or '', q.get('tekst') or ''] + list(q.get('ponudjeno') or []) + list(q.get('prihvaceno') or []) + list(q.get('stavke') or []) + list(q.get('visak') or []))
         if not strani_jezik and LATINICA.search(tekst):
             upozorenja.append(f'{m}: ima latiničnih slova (sve treba da bude ćirilicom)')
     if lek.get('brojPitanja') not in (None, len(pit)):
