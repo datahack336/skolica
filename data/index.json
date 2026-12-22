@@ -39,6 +39,12 @@
               "naziv": "Најстарији период грчке историје",
               "fajl": "data/dunja/istorija/01-najstariji-period-grcke-istorije.json",
               "brojPitanja": 51
+            },
+            {
+              "id": "02-helenski-polisi-sparta",
+              "naziv": "Хеленски полиси – Спарта и Атина",
+              "fajl": "data/dunja/istorija/02-helenski-polisi-sparta.json",
+              "brojPitanja": 40
             }
           ]
         },
