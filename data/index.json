@@ -13,10 +13,16 @@
           "emoji": "🌳",
           "lekcije": [
             {
-              "id": "01-biljke",
-              "naziv": "Делови биљке (пример)",
-              "fajl": "data/ogi/svet-oko-nas/01-biljke.json",
-              "brojPitanja": 10
+              "id": "01-vode-u-naselju-i-okolini",
+              "naziv": "Воде у насељу и околини",
+              "fajl": "data/ogi/svet-oko-nas/01-vode-u-naselju-i-okolini.json",
+              "brojPitanja": 22
+            },
+            {
+              "id": "02-izgled-naseg-naselja-i-okoline",
+              "naziv": "Изглед нашег насеља и околине",
+              "fajl": "data/ogi/svet-oko-nas/02-izgled-naseg-naselja-i-okoline.json",
+              "brojPitanja": 23
             }
           ]
         }
